@@ -24,6 +24,18 @@ export default function NotificationSettingsScreen() {
   }, [user]);
 
   const handleToggleSms = async (val: boolean) => {
+    if (val && (!user || !user.phone_number || !user.phone_number.trim())) {
+      Alert.alert(
+        'Phone Number Required',
+        'You must add a mobile phone number to your profile before enabling SMS notifications.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Add Phone Number', onPress: () => router.push('/profile') },
+        ]
+      );
+      return;
+    }
+
     setSmsEnabled(val);
     try {
       await updateUser.mutateAsync({ global_sms_enabled: val });

@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "../../store/authStore";
 import { forgotPasswordSchema } from "../../validations/auth";
 import AuthScreenLayout from "../../components/auth/AuthScreenLayout";
+import { inputFillStyle } from '../../constants/inputStyles';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -120,6 +121,7 @@ export default function ForgotPasswordScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 className="flex-1 text-base font-semibold text-slate-900 py-0"
+                style={inputFillStyle}
               />
               <Ionicons name="mail-outline" size={20} color="#94A3B8" />
             </View>

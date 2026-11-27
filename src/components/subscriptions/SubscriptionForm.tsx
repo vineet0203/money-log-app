@@ -23,6 +23,7 @@ import {
   RecurrenceEndMode,
 } from '../../api/subscriptions';
 import { useCategories } from '../../api/categories';
+import { inputBaseStyle, inputFillStyle } from '../../constants/inputStyles';
 
 interface SubscriptionFormProps {
   initialValues?: {
@@ -269,6 +270,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
             placeholder="e.g. Netflix, Apartment Rent, Salary"
             value={name}
             onChangeText={setName}
+            style={inputBaseStyle}
           />
         </View>
 
@@ -283,6 +285,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
+              style={inputFillStyle}
             />
           </View>
         </View>
@@ -350,6 +353,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
               value={startDate}
               editable={!editingId}
               onChangeText={handleStartDateChange}
+              style={inputFillStyle}
             />
           </View>
           {Boolean(editingId) && (
@@ -543,6 +547,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
                   onChangeText={setEndDate}
                   placeholder="YYYY-MM-DD"
                   className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold"
+                  style={inputBaseStyle}
                 />
               </View>
             )}
@@ -556,6 +561,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
                   placeholder="e.g. 12"
                   keyboardType="numeric"
                   className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold"
+                  style={inputBaseStyle}
                 />
               </View>
             )}

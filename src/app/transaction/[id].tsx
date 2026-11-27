@@ -23,6 +23,7 @@ import {
 } from '../../api/transactions';
 import { useCategories } from '../../api/categories';
 import { getBackendUrl } from '../../store/authStore';
+import { inputBaseStyle } from '../../constants/inputStyles';
 
 export default function TransactionDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -566,6 +567,7 @@ export default function TransactionDetailsScreen() {
               placeholder="e.g. Salary, Grocery, Rent"
               placeholderTextColor="#94A3B8"
               className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-900 mb-4"
+              style={inputBaseStyle}
             />
 
             {/* Amount Input */}
@@ -579,6 +581,7 @@ export default function TransactionDetailsScreen() {
               placeholder="0.00"
               placeholderTextColor="#94A3B8"
               className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-lg font-black text-slate-900 mb-4"
+              style={inputBaseStyle}
             />
 
             {/* Category Selector */}

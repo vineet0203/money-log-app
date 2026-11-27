@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PhoneInputField, {
   PhoneInputFieldRef,
 } from '../components/fields/PhoneInputField';
+import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -373,6 +374,7 @@ export default function ProfileScreen() {
                 placeholder="Enter full name"
                 placeholderTextColor="#94A3B8"
                 className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800"
+                style={inputBaseStyle}
               />
               <Text className="text-[10px] text-slate-400 mt-1 pl-1">
                 Your name as displayed across your reports and transactions.
@@ -420,7 +422,7 @@ export default function ProfileScreen() {
                 onChangeText={setPhone}
                 onChangeFormattedText={setFormattedPhone}
               />
-              <Text className="text-[10px] text-slate-400 -mt-2 pl-1">
+              <Text className="text-[10px] text-slate-400 mt-1.5 pl-1">
                 Used for SMS reminders and urgent account notifications.
               </Text>
             </View>

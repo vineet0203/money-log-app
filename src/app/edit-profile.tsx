@@ -18,6 +18,7 @@ import { getBackendUrl } from '../store/authStore';
 import PhoneInputField, {
   PhoneInputFieldRef,
 } from '../components/fields/PhoneInputField';
+import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -171,6 +172,7 @@ export default function EditProfileScreen() {
           placeholder="John Doe"
           value={name}
           onChangeText={setName}
+          style={inputBaseStyle}
         />
 
         {/* Email Address (Locked Primary ID) */}

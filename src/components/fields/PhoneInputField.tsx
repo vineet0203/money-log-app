@@ -37,7 +37,7 @@ const PhoneInputField = forwardRef<PhoneInputFieldRef, PhoneInputFieldProps>(({
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="w-full mb-4">
+    <View className="w-full">
       <PhoneInput
         ref={phoneInput}
         defaultValue={value}
@@ -50,23 +50,41 @@ const PhoneInputField = forwardRef<PhoneInputFieldRef, PhoneInputFieldProps>(({
         onChangeFormattedText={onChangeFormattedText}
         containerStyle={{
           width: "100%",
-          backgroundColor: "#F8FAFC",
+          height: 56,
+          backgroundColor: error ? "rgba(254, 242, 242, 0.2)" : "#F8FAFC",
           borderRadius: 16,
-          borderWidth: 2,
-          borderColor: error ? "#EF4444" : isFocused ? "#6BCB77" : "#F1F5F9",
+          borderWidth: 1,
+          borderColor: error ? "#F87171" : isFocused ? "#159A1D" : "#E2E8F0",
         }}
-        flagButtonStyle={{ width: 70 }}
+        flagButtonStyle={{
+          width: 76,
+          height: 56,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
         textContainerStyle={{
-          backgroundColor: "#F8FAFC",
-          borderTopRightRadius: 14,
-          borderBottomRightRadius: 14,
-          paddingVertical: 4,
-          borderLeftWidth: 2,
-          borderLeftColor: "#F1F5F9",
-          paddingLeft: 16,
+          backgroundColor: "transparent",
+          height: 56,
+          borderTopRightRadius: 15,
+          borderBottomRightRadius: 15,
+          paddingVertical: 0,
+          borderLeftWidth: 1,
+          borderLeftColor: "#E2E8F0",
+          paddingLeft: 12,
+          justifyContent: "center",
         }}
-        textInputStyle={{ color: "#0F172A", fontSize: 16, fontWeight: "500" }}
-        codeTextStyle={{ color: "#0F172A", fontSize: 16, fontWeight: "500" }}
+        textInputStyle={{
+          color: "#0F172A",
+          fontSize: 16,
+          fontWeight: "600",
+          height: 56,
+          paddingVertical: 0,
+        }}
+        codeTextStyle={{
+          color: "#0F172A",
+          fontSize: 16,
+          fontWeight: "600",
+        }}
         textInputProps={{
           value: value,
           onFocus: () => setIsFocused(true),
@@ -179,7 +197,7 @@ const PhoneInputField = forwardRef<PhoneInputFieldRef, PhoneInputFieldProps>(({
         autoFocus={autoFocus}
       />
       {error ? (
-        <Text className="text-red-500 text-sm mt-2 ml-2 font-medium">
+        <Text className="text-red-500 text-xs mt-1.5 ml-2 font-medium">
           {error}
         </Text>
       ) : null}

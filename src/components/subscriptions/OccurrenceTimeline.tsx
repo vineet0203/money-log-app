@@ -25,6 +25,7 @@ import {
   RecurringOccurrence,
 } from '../../api/subscriptions';
 import { useCategories } from '../../api/categories';
+import { inputFillStyle } from '../../constants/inputStyles';
 
 interface OccurrenceTimelineProps {
   subscriptionId: string | number;
@@ -575,6 +576,7 @@ export default function OccurrenceTimeline({
                     keyboardType="numeric"
                     placeholder="0.00"
                     className="flex-1 text-base font-bold text-slate-900 p-0"
+                    style={inputFillStyle}
                   />
                 </View>
               </View>
@@ -592,6 +594,7 @@ export default function OccurrenceTimeline({
                     onChangeText={handlePayDateChange}
                     placeholder="YYYY-MM-DD"
                     className="flex-1 text-sm font-semibold text-slate-900 p-0"
+                    style={inputFillStyle}
                   />
                 </View>
               </View>

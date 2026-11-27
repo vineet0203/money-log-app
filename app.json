@@ -2,16 +2,25 @@
   "expo": {
     "name": "moneylog",
     "slug": "moneylog",
-    "version": "1.0.0",
-    "orientation": "portrait",
+    "version": "1.0.1",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "moneylog",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.computerlog.moneylog",
-      "buildNumber": "2",
-      "supportsTablet": false,
+      "buildNumber": "3",
+      "supportsTablet": true,
       "infoPlist": {
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
         "NSFaceIDUsageDescription": "Allow Money Log to use Face ID for fast and secure authentication.",
         "NSPhotoLibraryUsageDescription": "Allow Money Log to select photos for your profile picture and receipts.",
         "NSCameraUsageDescription": "Allow Money Log to access your camera to take a profile picture or scan receipts.",
@@ -34,6 +43,8 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withUIScene",
+      "./plugins/withPodsMinDeploymentTarget",
       [
         "expo-splash-screen",
         {

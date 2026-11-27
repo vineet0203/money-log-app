@@ -11,7 +11,8 @@ export const signupSchema = z
     phone: z
       .string()
       .trim()
-      .min(1, "Please enter your mobile phone number"),
+      .optional()
+      .or(z.literal("")),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")

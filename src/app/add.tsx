@@ -17,6 +17,7 @@ import Header from "../components/common/Header";
 import Toast from "react-native-toast-message";
 import { useCategories } from "../api/categories";
 import { useAddTransaction } from "../api/transactions";
+import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function AddScreen() {
   const params = useLocalSearchParams();
@@ -258,6 +259,7 @@ export default function AddScreen() {
               placeholderTextColor="#94A3B8"
               editable={!isSubscriptionPay}
               className={`text-base font-bold p-0 m-0 ${isSubscriptionPay ? "text-slate-500" : "text-slate-800"}`}
+              style={inputBaseStyle}
             />
           </View>
 

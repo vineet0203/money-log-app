@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Header from '../components/common/Header';
 import FloatingActionButton from '../components/common/FloatingActionButton';
 import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, Category } from '../api/categories';
+import { inputBaseStyle } from '../constants/inputStyles';
 
 const AVAILABLE_COLORS = ['#F97316', '#3B82F6', '#A855F7', '#10B981', '#EF4444', '#EAB308', '#06B6D4', '#EC4899'];
 const AVAILABLE_ICONS = ['fast-food', 'home', 'car', 'game-controller', 'cart', 'airplane', 'fitness', 'medical', 'book', 'cafe'];
@@ -203,6 +204,7 @@ export default function CategoriesScreen() {
                 placeholderTextColor="#94A3B8"
                 className="text-base font-bold text-slate-800"
                 autoFocus={!editingCategory}
+                style={inputBaseStyle}
               />
             </View>
 
@@ -217,6 +219,7 @@ export default function CategoriesScreen() {
                 placeholderTextColor="#94A3B8"
                 keyboardType="decimal-pad"
                 className="text-base font-bold text-slate-800 flex-1"
+                style={inputBaseStyle}
               />
             </View>
 

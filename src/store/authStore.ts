@@ -28,7 +28,7 @@ interface AuthState {
   signup: (data: {
     name: string;
     email: string;
-    phone_number: string;
+    phone_number?: string;
     password: string;
   }) => Promise<{
     success: boolean;
@@ -276,17 +276,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signup: async (data: {
     name: string;
     email: string;
-    phone_number: string;
+    phone_number?: string;
     password: string;
   }) => {
     try {
-      const payload = {
+      const payload: Record<string, any> = {
         name: data.name,
         email: data.email,
         password: data.password,
-        phone: data.phone_number,
-        phone_number: data.phone_number,
       };
+      if (data.phone_number && data.phone_number.trim()) {
+        payload.phone = data.phone_number.trim();
+        payload.phone_number = data.phone_number.trim();
+      }
       const response = await authApi.post("auth/signup", payload);
       const targetEmail = response.data?.email || data.email;
 

@@ -14,6 +14,7 @@ import PhoneInputField, {
 } from "../../components/fields/PhoneInputField";
 import { signupSchema } from "../../validations/auth";
 import AuthScreenLayout from "../../components/auth/AuthScreenLayout";
+import { inputFillStyle } from '../../constants/inputStyles';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -62,8 +63,8 @@ export default function SignupScreen() {
       });
     }
 
-    // 2. Validate Phone Number with country validator
-    if (phone && !phoneInputRef.current?.isValidNumber(phone)) {
+    // 2. Validate Phone Number with country validator if provided
+    if (phone && phone.trim() && !phoneInputRef.current?.isValidNumber(phone)) {
       newErrors.phone =
         "Please enter a valid phone number for the selected country";
     }
@@ -78,7 +79,7 @@ export default function SignupScreen() {
     const result = await signup({
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      phone_number: formattedPhone || phone,
+      phone_number: (formattedPhone || phone || "").trim(),
       password,
     });
     setLoading(false);
@@ -173,6 +174,7 @@ export default function SignupScreen() {
             placeholderTextColor="#94A3B8"
             autoCapitalize="words"
             className="flex-1 text-base font-semibold text-slate-900 py-0"
+            style={inputFillStyle}
           />
           <Ionicons name="person-outline" size={20} color="#94A3B8" />
         </View>
@@ -206,6 +208,7 @@ export default function SignupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             className="flex-1 text-base font-semibold text-slate-900 py-0"
+            style={inputFillStyle}
           />
           <Ionicons name="mail-outline" size={20} color="#94A3B8" />
         </View>
@@ -216,10 +219,10 @@ export default function SignupScreen() {
         ) : null}
       </View>
 
-      {/* 3. Phone Number (Placed before Password as requested) */}
+      {/* 3. Phone Number (Optional) */}
       <View className="mb-4">
         <Text className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 ml-1">
-          Phone Number *
+          Phone Number (Optional)
         </Text>
         <PhoneInputField
           ref={phoneInputRef}
@@ -259,6 +262,7 @@ export default function SignupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             className="flex-1 text-base font-semibold text-slate-900 py-0"
+            style={inputFillStyle}
           />
           <TouchableOpacity
             onPress={() => setShowPassword((prev) => !prev)}
@@ -311,6 +315,7 @@ export default function SignupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             className="flex-1 text-base font-semibold text-slate-900 py-0"
+            style={inputFillStyle}
           />
           <TouchableOpacity
             onPress={() => setShowConfirmPassword((prev) => !prev)}

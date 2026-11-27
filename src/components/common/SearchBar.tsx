@@ -6,6 +6,7 @@ import {
   TextInputProps,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { inputBaseStyle } from '../../constants/inputStyles';
 
 interface SearchBarProps extends TextInputProps {
   onSearch: (query: string) => void;
@@ -70,6 +71,7 @@ export default function SearchBar({
         returnKeyType="search"
         cursorColor="#0F172A"
         {...props}
+        style={inputBaseStyle}
       />
 
       {query.length > 0 && (

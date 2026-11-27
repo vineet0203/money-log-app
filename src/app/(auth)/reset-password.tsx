@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "../../store/authStore";
 import { resetPasswordSchema } from "../../validations/auth";
 import AuthScreenLayout from "../../components/auth/AuthScreenLayout";
+import { inputFillStyle } from '../../constants/inputStyles';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -139,6 +140,7 @@ export default function ResetPasswordScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 className="flex-1 text-base font-semibold text-slate-900 py-0"
+                style={inputFillStyle}
               />
               <Ionicons name="ticket-outline" size={20} color="#94A3B8" />
             </View>
@@ -174,6 +176,7 @@ export default function ResetPasswordScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 className="flex-1 text-base font-semibold text-slate-900 py-0"
+                style={inputFillStyle}
               />
               <TouchableOpacity
                 onPress={() => setShowPassword((prev) => !prev)}
@@ -226,6 +229,7 @@ export default function ResetPasswordScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 className="flex-1 text-base font-semibold text-slate-900 py-0"
+                style={inputFillStyle}
               />
               <TouchableOpacity
                 onPress={() => setShowConfirmPassword((prev) => !prev)}
