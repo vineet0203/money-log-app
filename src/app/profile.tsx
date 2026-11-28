@@ -423,7 +423,7 @@ export default function ProfileScreen() {
                 onChangeFormattedText={setFormattedPhone}
               />
               <Text className="text-[10px] text-slate-400 mt-1.5 pl-1">
-                Used for SMS reminders and urgent account notifications.
+                Used for account recovery and urgent notifications.
               </Text>
             </View>
 
@@ -462,7 +462,7 @@ export default function ProfileScreen() {
             <View className="flex-row items-center justify-between py-2 border-b border-slate-50">
               <Text className="text-xs font-semibold text-slate-500 shrink-0 mr-3">Authentication</Text>
               <Text className="text-xs font-extrabold text-slate-800 text-right flex-1" numberOfLines={1}>
-                Two-Factor SMS OTP
+                Password & Email
               </Text>
             </View>
             <View className="flex-row items-center justify-between py-2">

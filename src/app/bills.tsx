@@ -410,9 +410,6 @@ export default function RenewalRemindersScreen() {
                           {sub.is_email_enabled ? (
                             <Ionicons name="mail" size={10} color="#159A1D" />
                           ) : null}
-                          {sub.is_sms_enabled ? (
-                            <Ionicons name="chatbubble" size={10} color="#159A1D" />
-                          ) : null}
                           <Text className="text-[10px] font-bold text-[#159A1D]">
                             {sub.reminder_days || 3}d before
                           </Text>

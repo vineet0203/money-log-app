@@ -11,39 +11,18 @@ export default function NotificationSettingsScreen() {
   const { data: user, isLoading } = useUser();
   const updateUser = useUpdateUser();
 
-  const [smsEnabled, setSmsEnabled] = useState(false);
   const [emailEnabled, setEmailEnabled] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
 
   useEffect(() => {
     if (user) {
-      setSmsEnabled(!!user.global_sms_enabled);
+      if (user.global_sms_enabled) {
+        updateUser.mutate({ global_sms_enabled: false });
+      }
       setEmailEnabled(!!user.global_email_enabled);
       setPushEnabled(!!user.global_push_enabled);
     }
   }, [user]);
-
-  const handleToggleSms = async (val: boolean) => {
-    if (val && (!user || !user.phone_number || !user.phone_number.trim())) {
-      Alert.alert(
-        'Phone Number Required',
-        'You must add a mobile phone number to your profile before enabling SMS notifications.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Add Phone Number', onPress: () => router.push('/profile') },
-        ]
-      );
-      return;
-    }
-
-    setSmsEnabled(val);
-    try {
-      await updateUser.mutateAsync({ global_sms_enabled: val });
-    } catch {
-      setSmsEnabled(!val);
-      Alert.alert('Error', 'Failed to update SMS notification settings.');
-    }
-  };
 
   const handleToggleEmail = async (val: boolean) => {
     if (val && (!user || !user.email)) {
@@ -128,25 +107,6 @@ export default function NotificationSettingsScreen() {
           </Text>
 
           <View className="bg-white rounded-3xl p-2 border border-slate-100 shadow-sm shadow-slate-100">
-            {/* SMS Alerts */}
-            <View className="flex-row justify-between items-center py-3.5 px-3 border-b border-slate-50">
-              <View className="flex-row items-center flex-1 mr-3">
-                <View className="w-10 h-10 rounded-2xl bg-blue-50 items-center justify-center mr-3">
-                  <Ionicons name="chatbubbles-outline" size={18} color="#2563EB" />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-slate-900">SMS Alerts</Text>
-                  <Text className="text-[11px] font-medium text-slate-400 mt-0.5">
-                    Real-time SMS alerts to your phone
-                  </Text>
-                </View>
-              </View>
-              <CustomSwitch
-                value={smsEnabled}
-                onValueChange={handleToggleSms}
-              />
-            </View>
-
             {/* Email Alerts */}
             <View className="flex-row justify-between items-center py-3.5 px-3 border-b border-slate-50">
               <View className="flex-row items-center flex-1 mr-3">

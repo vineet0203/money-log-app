@@ -184,6 +184,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
       category_id: categoryId,
       status: 'active' as const,
       source: 'Manual Added',
+      is_sms_enabled: false,
     };
 
     try {

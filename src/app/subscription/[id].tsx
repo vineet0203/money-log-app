@@ -35,7 +35,6 @@ export default function SubscriptionDetailScreen() {
 
   const [isReminderOn, setIsReminderOn] = useState(false);
   const [reminderDays, setReminderDays] = useState(7);
-  const [isSmsEnabled, setIsSmsEnabled] = useState(false);
   const [isEmailEnabled, setIsEmailEnabled] = useState(true);
 
   const { data: user } = useUser();
@@ -48,7 +47,6 @@ export default function SubscriptionDetailScreen() {
     if (data?.subscription) {
       setIsReminderOn(Boolean(data.subscription.is_reminder_on));
       setReminderDays(data.subscription.reminder_days || 7);
-      setIsSmsEnabled(Boolean(data.subscription.is_sms_enabled));
       setIsEmailEnabled(
         data.subscription.is_email_enabled !== undefined
           ? Boolean(data.subscription.is_email_enabled)
@@ -60,7 +58,7 @@ export default function SubscriptionDetailScreen() {
   const handleToggleReminder = async (val: boolean) => {
     setIsReminderOn(val);
     try {
-      await updateSub.mutateAsync({ id: Number(id), is_reminder_on: val });
+      await updateSub.mutateAsync({ id: Number(id), is_reminder_on: val, is_sms_enabled: false });
       Toast.show({
         type: 'success',
         text1: val ? 'Reminders Enabled' : 'Reminders Disabled',
@@ -79,15 +77,6 @@ export default function SubscriptionDetailScreen() {
       await updateSub.mutateAsync({ id: Number(id), reminder_days: newDays });
     } catch {
       refetch();
-    }
-  };
-
-  const handleToggleSms = async (val: boolean) => {
-    setIsSmsEnabled(val);
-    try {
-      await updateSub.mutateAsync({ id: Number(id), is_sms_enabled: val });
-    } catch {
-      setIsSmsEnabled(!val);
     }
   };
 
@@ -536,20 +525,6 @@ export default function SubscriptionDetailScreen() {
                   <Text className="text-xs font-semibold text-slate-700">Email Notification</Text>
                 </View>
                 <CustomSwitch value={isEmailEnabled} onValueChange={handleToggleEmail} />
-              </View>
-
-              {/* SMS Notification Channel */}
-              <View className="flex-row justify-between items-center py-1 border-t border-slate-100">
-                <View className="flex-row items-center">
-                  <Ionicons
-                    name="chatbubble-ellipses-outline"
-                    size={15}
-                    color="#64748B"
-                    className="mr-2"
-                  />
-                  <Text className="text-xs font-semibold text-slate-700">SMS Notification</Text>
-                </View>
-                <CustomSwitch value={isSmsEnabled} onValueChange={handleToggleSms} />
               </View>
             </View>
           )}
