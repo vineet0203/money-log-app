@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import type * as ImagePicker from 'expo-image-picker';
 import apiClient from './client';
+import { prepareImageFormDataFile } from '../utils/media';
 
 export interface Subscription {
   id: number;
@@ -312,6 +314,7 @@ export const usePayOccurrence = () => {
       date,
       category_id,
       notes,
+      receipt,
     }: {
       subscriptionId: string | number;
       occurrenceId: number;
@@ -319,7 +322,24 @@ export const usePayOccurrence = () => {
       date?: string;
       category_id?: number | null;
       notes?: string;
+      receipt?: ImagePicker.ImagePickerAsset | null;
     }) => {
+      if (receipt) {
+        const formData = new FormData();
+        if (amount !== undefined) formData.append('amount', String(amount));
+        if (date) formData.append('date', date);
+        if (category_id !== undefined && category_id !== null) {
+          formData.append('category_id', String(category_id));
+        }
+        if (notes) formData.append('notes', notes);
+        formData.append('receipt', prepareImageFormDataFile(receipt, 'receipt') as any);
+        const response = await apiClient.post(
+          `subscriptions/${subscriptionId}/occurrences/${occurrenceId}/pay`,
+          formData,
+          { headers: { 'Content-Type': 'multipart/form-data' } }
+        );
+        return response.data;
+      }
       const response = await apiClient.post(`subscriptions/${subscriptionId}/occurrences/${occurrenceId}/pay`, {
         amount,
         date,
@@ -337,6 +357,11 @@ export const usePayOccurrence = () => {
       queryClient.invalidateQueries({ queryKey: ['transactionStats'] });
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billsListInfinite'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+      queryClient.invalidateQueries({ queryKey: ['billsCalendar'] });
     },
   });
 };
@@ -364,6 +389,8 @@ export const useSkipOccurrence = () => {
       queryClient.invalidateQueries({ queryKey: ['subscriptionsInfinite'] });
       queryClient.invalidateQueries({ queryKey: ['subscriptionDetails'] });
       queryClient.invalidateQueries({ queryKey: ['occurrences', String(variables.subscriptionId)] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
     },
   });
 };
@@ -408,6 +435,157 @@ export const useUndoSubscriptionPayment = () => {
       queryClient.invalidateQueries({ queryKey: ['transactionStats'] });
       queryClient.invalidateQueries({ queryKey: ['categories'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['billsList'] });
+      queryClient.invalidateQueries({ queryKey: ['billStats'] });
+    },
+  });
+};
+
+export interface BillStatsResponse {
+  month: string;
+  monthlyBills: { amount: number; count: number };
+  remainingToPay: { amount: number; count: number };
+  paidThisMonth: { amount: number; count: number };
+  nextDue: {
+    id: number;
+    recurring_id: number;
+    name: string;
+    due_date: string;
+    amount: number;
+  } | null;
+}
+
+export const useBillStats = (month?: string) => {
+  return useQuery<BillStatsResponse>({
+    queryKey: ['billStats', month || 'current'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('subscriptions/bills-stats', {
+        params: month ? { month } : undefined,
+      });
+      return data;
+    },
+  });
+};
+
+export interface BillListItem {
+  id: number;
+  recurring_id: number | null;
+  item_type?: 'occurrence' | 'biller';
+  name: string;
+  frequency: RecurrenceFrequency | null;
+  auto_post: number | boolean;
+  account_number?: string | null;
+  phone_number?: string | null;
+  email?: string | null;
+  category_id: number | null;
+  category_name: string | null;
+  category_icon: string | null;
+  category_color: string | null;
+  due_date: string;
+  amount: number;
+  raw_status: 'due' | 'paid' | 'missed';
+  status: 'Due' | 'Scheduled' | 'Paid' | 'Overdue';
+  transaction_id: number | null;
+  paid_at: string | null;
+}
+
+export interface BillsListResponse {
+  month: string;
+  tabCounts: {
+    all: number;
+    due_soon: number;
+    scheduled: number;
+    paid: number;
+    overdue: number;
+    billers?: number;
+  };
+  data: BillListItem[];
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+  };
+}
+
+export type BillListTab = 'all' | 'due_soon' | 'scheduled' | 'paid' | 'overdue' | 'billers';
+
+export const useBillsList = (
+  tab: BillListTab = 'all',
+  page: number = 1,
+  limit: number = 50,
+  month?: string,
+  search: string = ''
+) => {
+  return useQuery<BillsListResponse>({
+    queryKey: ['billsList', month || 'current', tab, page, limit, search],
+    queryFn: async () => {
+      const { data } = await apiClient.get('subscriptions/bills-list', {
+        params: {
+          tab,
+          page,
+          limit,
+          ...(search.trim() ? { search: search.trim() } : {}),
+          ...(month ? { month } : {}),
+        },
+      });
+      return data;
+    },
+  });
+};
+
+export const useBillsListInfinite = (
+  tab: BillListTab = 'all',
+  limit: number = 15,
+  month?: string,
+  search: string = ''
+) => {
+  return useInfiniteQuery<BillsListResponse>({
+    queryKey: ['billsListInfinite', month || 'current', tab, limit, search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const { data } = await apiClient.get('subscriptions/bills-list', {
+        params: {
+          tab,
+          page: pageParam,
+          limit,
+          ...(search.trim() ? { search: search.trim() } : {}),
+          ...(month ? { month } : {}),
+        },
+      });
+      return data;
+    },
+    getNextPageParam: (lastPage) => {
+      const current = lastPage?.pagination?.currentPage ?? 1;
+      const total = lastPage?.pagination?.totalPages ?? 1;
+      return current < total ? current + 1 : undefined;
+    },
+  });
+};
+
+export interface BillCalendarItem {
+  id: number;
+  recurring_id: number;
+  name: string;
+  due_date: string;
+  day: number;
+  amount: number;
+  status: 'Due' | 'Paid' | 'Scheduled' | 'Overdue';
+}
+
+export interface BillsCalendarResponse {
+  month: string;
+  data: BillCalendarItem[];
+}
+
+export const useBillsCalendar = (month?: string) => {
+  return useQuery<BillsCalendarResponse>({
+    queryKey: ['billsCalendar', month || 'current'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('subscriptions/bills-calendar', {
+        params: month ? { month } : undefined,
+      });
+      return data;
     },
   });
 };

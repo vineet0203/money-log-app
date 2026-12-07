@@ -248,9 +248,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       return { success: true };
     } catch (error: any) {
-      const requiresVerification =
-        error.response?.data?.requiresEmailVerification ||
-        error.response?.status === 403;
+      const requiresVerification = Boolean(
+        error.response?.data?.requiresEmailVerification
+      );
 
       if (requiresVerification) {
         const targetEmail = error.response?.data?.email || email;

@@ -155,7 +155,7 @@ export default function Home() {
             <View className="w-2 h-2 rounded-full bg-orange-500 mr-2" />
             <Text className="text-lg font-extrabold text-slate-900">Upcoming Bills & Subscriptions</Text>
           </View>
-          <TouchableOpacity onPress={() => router.push('/bills')} activeOpacity={0.7}>
+          <TouchableOpacity onPress={() => router.push('/(app)/bills')} activeOpacity={0.7}>
             <Text className="text-[#159A1D] font-bold text-sm">See All</Text>
           </TouchableOpacity>
         </View>

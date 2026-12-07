@@ -48,7 +48,12 @@ export default function More() {
           <SettingsItem 
             iconName="calendar-outline" 
             title="Renewal Reminders" 
-            onPress={() => router.push('/bills')}
+            onPress={() => router.push('/renewal-reminders' as any)}
+          />
+          <SettingsItem 
+            iconName="business-outline" 
+            title="Billers & Vendors" 
+            onPress={() => router.push('/billers' as any)}
           />
           <SettingsItem 
             iconName="layers-outline" 

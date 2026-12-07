@@ -494,7 +494,7 @@ export default function ProfileScreen() {
             onPress={handleReset}
             disabled={updateUser.isPending}
             activeOpacity={0.7}
-            className="flex-1 bg-slate-100 border border-slate-200 py-3.5 rounded-2xl items-center justify-center flex-row shadow-xs"
+            className="flex-1 bg-slate-100 border border-slate-200 py-3.5 px-4 rounded-2xl items-center justify-center flex-row shadow-xs"
           >
             <Ionicons name="refresh-outline" size={16} color="#64748B" />
             <Text className="text-sm font-bold text-slate-600 ml-1.5">Reset</Text>
@@ -504,7 +504,7 @@ export default function ProfileScreen() {
             onPress={handleSave}
             disabled={updateUser.isPending}
             activeOpacity={0.8}
-            className="flex-2 bg-[#159A1D] py-3.5 rounded-2xl items-center justify-center flex-row shadow-sm shadow-[#159A1D]/30"
+            className="flex-1 bg-[#159A1D] border border-[#159A1D] py-3.5 px-4 rounded-2xl items-center justify-center flex-row shadow-sm shadow-[#159A1D]/30"
           >
             {updateUser.isPending ? (
               <ActivityIndicator color="#FFFFFF" size="small" />

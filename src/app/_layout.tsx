@@ -88,7 +88,9 @@ export default function Layout() {
           <Stack.Screen name="(app)" options={{ headerShown: false }} />
           <Stack.Screen name="reports" options={{ headerShown: false }} />
           <Stack.Screen name="add" options={{ headerShown: false }} />
-          <Stack.Screen name="bills" options={{ headerShown: false }} />
+          <Stack.Screen name="renewal-reminders" options={{ headerShown: false }} />
+          <Stack.Screen name="billers" options={{ headerShown: false }} />
+          <Stack.Screen name="biller/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="profile" options={{ headerShown: false }} />
           <Stack.Screen name="categories" options={{ headerShown: false }} />
           <Stack.Screen name="notification-settings" options={{ headerShown: false }} />

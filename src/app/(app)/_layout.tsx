@@ -75,6 +75,14 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
+        name="bills"
+        options={{
+          title: 'Bills & Payments',
+          tabBarLabel: 'Bills',
+          tabBarIcon: (props) => <TabIcon name="receipt" {...props} />,
+        }}
+      />
+      <Tabs.Screen
         name="more"
         options={{
           title: 'More',
