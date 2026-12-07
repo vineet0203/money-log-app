@@ -18,6 +18,7 @@ import Toast from "react-native-toast-message";
 import { useCategories } from "../api/categories";
 import { useAddTransaction } from "../api/transactions";
 import { inputBaseStyle } from '../constants/inputStyles';
+import { prepareImageFormDataFile } from "../utils/media";
 
 export default function AddScreen() {
   const params = useLocalSearchParams();
@@ -28,9 +29,6 @@ export default function AddScreen() {
     ? parseInt(params.subscription_id as string)
     : null;
 
-  const { data: categories, isLoading: isCatsLoading } = useCategories();
-  const addTransaction = useAddTransaction();
-
   // Form State
   const [type, setType] = useState<"expense" | "income">("expense");
   const [amount, setAmount] = useState("");
@@ -38,11 +36,28 @@ export default function AddScreen() {
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
 
+  const { data: categories, isLoading: isCatsLoading } = useCategories(type);
+  const addTransaction = useAddTransaction();
+
   // Image State
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [receiptAsset, setReceiptAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const receiptUri = receiptAsset?.uri ?? null;
 
   // Modal State
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
+
+  // Clear incompatible category selection when switching between expense and income
+  useEffect(() => {
+    if (
+      !isSubscriptionPay &&
+      !isCatsLoading &&
+      categoryId !== null &&
+      categories &&
+      !categories.some((c) => Number(c.id) === categoryId)
+    ) {
+      setCategoryId(null);
+    }
+  }, [type, categories, categoryId, isCatsLoading, isSubscriptionPay]);
 
   // Pre-fill if coming from Subscription
   useEffect(() => {
@@ -66,7 +81,7 @@ export default function AddScreen() {
           setTitle("");
           setDescription("");
           setCategoryId(null);
-          setReceiptUri(null);
+          setReceiptAsset(null);
         }
       };
     }, [isSubscriptionPay])
@@ -117,10 +132,11 @@ export default function AddScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setReceiptUri(result.assets[0].uri);
+      setReceiptAsset(result.assets[0]);
     }
   };
 
@@ -136,7 +152,7 @@ export default function AddScreen() {
     const date = new Date().toISOString().split("T")[0];
 
     try {
-      if (receiptUri) {
+      if (receiptAsset) {
         // Use FormData
         const formData = new FormData() as any;
         formData.append("title", title);
@@ -147,16 +163,7 @@ export default function AddScreen() {
         if (description) formData.append("description", description);
         if (subId) formData.append("subscription_id", subId.toString());
 
-        // Append file
-        const filename = receiptUri.split("/").pop() || "receipt.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const typeMatch = match ? `image/${match[1]}` : `image`;
-
-        formData.append("receipt", {
-          uri: receiptUri,
-          name: filename,
-          type: typeMatch,
-        });
+        formData.append("receipt", prepareImageFormDataFile(receiptAsset, "receipt"));
 
         await addTransaction.mutateAsync(formData);
       } else {
@@ -183,8 +190,8 @@ export default function AddScreen() {
       } else {
         router.replace("/(app)/transactions");
       }
-    } catch (error) {
-      Alert.alert("Error", "Failed to save transaction");
+    } catch (error: any) {
+      Alert.alert("Error", error?.response?.data?.error || "Failed to save transaction");
     }
   };
 

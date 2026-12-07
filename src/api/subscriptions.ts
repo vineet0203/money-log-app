@@ -67,6 +67,11 @@ export interface UpdateSubscriptionData extends Partial<AddSubscriptionData> {
 
 // Delete old CreateSubscriptionInput
 
+const shouldRetrySubscriptionQuery = (failureCount: number, error: any) => {
+  if (error?.response?.status === 403) return false;
+  return failureCount < 2;
+};
+
 export const useSubscriptions = (optionsOrLimit?: number | { limit?: number, offset?: number, upcomingDays?: number }, offsetParam: number = 0) => {
   let limit = 50;
   let offset = offsetParam;
@@ -83,26 +88,36 @@ export const useSubscriptions = (optionsOrLimit?: number | { limit?: number, off
   return useQuery({
     queryKey: ['subscriptions', limit, offset, upcomingDays],
     queryFn: async (): Promise<Subscription[]> => {
+      const page = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
       const response = await apiClient.get('subscriptions', {
-        params: { limit, offset, upcoming_days: upcomingDays }
+        params: { limit, page, upcoming_days: upcomingDays }
       });
-      // Handle the case where backend returns { data, nextOffset } instead of an array
-      return Array.isArray(response.data) ? response.data : response.data.data;
+      // Handle paginated { data, pagination } or plain array response
+      return Array.isArray(response.data) ? response.data : response.data?.data ?? [];
     },
+    retry: shouldRetrySubscriptionQuery,
   });
 };
 
 export const useSubscriptionsInfinite = (options?: { upcomingDays?: number }) => {
   return useInfiniteQuery({
     queryKey: ['subscriptionsInfinite', options?.upcomingDays],
-    queryFn: async ({ pageParam = 0 }) => {
+    queryFn: async ({ pageParam = 1 }) => {
       const response = await apiClient.get('subscriptions', {
-        params: { limit: 20, offset: pageParam, upcoming_days: options?.upcomingDays },
+        params: { limit: 20, page: pageParam, upcoming_days: options?.upcomingDays },
       });
-      return response.data; // { data: Subscription[], nextOffset: number | null }
+      return response.data;
     },
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => lastPage.nextOffset,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      if (lastPage?.nextOffset !== undefined) return lastPage.nextOffset;
+      const pagination = lastPage?.pagination;
+      if (pagination && pagination.currentPage < pagination.totalPages) {
+        return pagination.currentPage + 1;
+      }
+      return undefined;
+    },
+    retry: shouldRetrySubscriptionQuery,
   });
 };
 
@@ -126,6 +141,7 @@ export const useSubscriptionStats = () => {
       const response = await apiClient.get('subscriptions/stats');
       return response.data;
     },
+    retry: shouldRetrySubscriptionQuery,
   });
 };
 
@@ -137,6 +153,7 @@ export const useSubscriptionDetails = (id: string | number) => {
       return response.data;
     },
     enabled: !!id,
+    retry: shouldRetrySubscriptionQuery,
   });
 };
 

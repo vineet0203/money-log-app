@@ -86,7 +86,7 @@ export default function OnboardingScreen() {
         <View className="flex-row items-center">
           <View className="w-2.5 h-2.5 rounded-full bg-[#159A1D] mr-2" />
           <Text className="text-xs font-black text-slate-800 tracking-wider">
-            MONEY LOG
+            moneylog
           </Text>
         </View>
 

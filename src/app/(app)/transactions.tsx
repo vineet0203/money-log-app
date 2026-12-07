@@ -254,6 +254,8 @@ export default function Transactions() {
   const highestExpense = Number(stats?.highestExpense || 0);
   const averageAmount = Number(stats?.average || 0);
   const largestTx = stats?.largest;
+  // `largest` can be an income; only label the peak expense with an expense title
+  const largestExpenseTitle = largestTx?.type === 'expense' ? largestTx.title : null;
 
   return (
     <View className="flex-1 bg-slate-50/70">
@@ -513,7 +515,7 @@ export default function Transactions() {
                         numberOfLines={1}
                         className="text-[10px] text-slate-400 font-medium mt-0.5"
                       >
-                        {largestTx?.title || 'Largest outflow'}
+                        {largestExpenseTitle || 'Largest outflow'}
                       </Text>
                     </View>
                   </View>
@@ -570,7 +572,7 @@ export default function Transactions() {
                       {highestExpense > 0 ? formatCurrency(highestExpense) : '$0.00'}
                     </Text>
                     <Text numberOfLines={1} className="text-[10px] text-slate-400 font-medium mt-0.5">
-                      {largestTx?.title || 'Peak transaction'}
+                      {largestExpenseTitle || 'Peak transaction'}
                     </Text>
                   </View>
                 </View>

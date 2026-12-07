@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,28 +14,21 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import Header from '../components/common/Header';
 import { useUser, useUpdateUser } from '../api/users';
-import { getBackendUrl } from '../store/authStore';
-import PhoneInputField, {
-  PhoneInputFieldRef,
-} from '../components/fields/PhoneInputField';
+import { resolveMediaUrl, prepareImageFormDataFile } from '../utils/media';
 import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const { data: user, isLoading: isUserLoading } = useUser();
   const updateUser = useUpdateUser();
-  const phoneInputRef = useRef<PhoneInputFieldRef>(null);
 
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [formattedPhone, setFormattedPhone] = useState('');
-  const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
+  const [profileImageAsset, setProfileImageAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const profileImageUri = profileImageAsset?.uri ?? null;
 
   useEffect(() => {
     if (user) {
       setName(user.name || '');
-      setPhone(user.phone_number || '');
-      setFormattedPhone(user.phone_number || '');
     }
   }, [user]);
 
@@ -54,10 +47,11 @@ export default function EditProfileScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setProfileImageUri(result.assets[0].uri);
+      setProfileImageAsset(result.assets[0]);
     }
   };
 
@@ -67,45 +61,15 @@ export default function EditProfileScreen() {
       return;
     }
 
-    if (
-      phone &&
-      phoneInputRef.current &&
-      !phoneInputRef.current.isValidNumber(phone)
-    ) {
-      Alert.alert(
-        'Invalid Phone',
-        'Please enter a valid phone number for the selected country.'
-      );
-      return;
-    }
-
     try {
-      const phoneNumberToSave = formattedPhone || phone;
-
-      if (profileImageUri) {
+      if (profileImageAsset) {
         const formData = new FormData() as any;
         formData.append('name', name.trim());
-        if (phoneNumberToSave) {
-          formData.append('phone_number', phoneNumberToSave);
-        }
-
-        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
-        const match = /\.(\w+)$/.exec(filename);
-        const typeMatch = match ? `image/${match[1]}` : 'image/jpeg';
-
-        formData.append('profile_image', {
-          uri: profileImageUri,
-          name: filename,
-          type: typeMatch,
-        });
+        formData.append('profile_image', prepareImageFormDataFile(profileImageAsset, 'profile'));
 
         await updateUser.mutateAsync(formData);
       } else {
-        const payload: any = { name: name.trim() };
-        if (phoneNumberToSave) {
-          payload.phone_number = phoneNumberToSave;
-        }
-        await updateUser.mutateAsync(payload);
+        await updateUser.mutateAsync({ name: name.trim() });
       }
 
       router.back();
@@ -147,9 +111,9 @@ export default function EditProfileScreen() {
                   className="w-full h-full"
                   resizeMode="cover"
                 />
-              ) : user?.profile_image_url ? (
+              ) : resolveMediaUrl(user?.profile_image_url) ? (
                 <Image
-                  source={{ uri: `${getBackendUrl()}${user.profile_image_url}` }}
+                  source={{ uri: resolveMediaUrl(user?.profile_image_url)! }}
                   className="w-full h-full"
                   resizeMode="cover"
                 />
@@ -196,17 +160,6 @@ export default function EditProfileScreen() {
         <Text className="text-slate-400 text-[11px] mb-5 ml-1">
           Your email address is your verified primary login ID and cannot be changed.
         </Text>
-
-        {/* Mobile Phone Number */}
-        <Text className="text-gray-700 mb-2 font-bold ml-1 text-xs uppercase tracking-wider">
-          Mobile Phone Number
-        </Text>
-        <PhoneInputField
-          ref={phoneInputRef}
-          value={phone}
-          onChangeText={setPhone}
-          onChangeFormattedText={setFormattedPhone}
-        />
 
         <TouchableOpacity
           className="bg-[#159A1D] py-4 rounded-full items-center shadow-md shadow-emerald-600/30 mt-4"

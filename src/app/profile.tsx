@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,11 +19,9 @@ import { useRouter } from 'expo-router';
 import dayjs from 'dayjs';
 import Header from '../components/common/Header';
 import { useUser, useUpdateUser } from '../api/users';
-import { getBackendUrl, useAuthStore } from '../store/authStore';
+import { useAuthStore } from '../store/authStore';
+import { resolveMediaUrl, prepareImageFormDataFile } from '../utils/media';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import PhoneInputField, {
-  PhoneInputFieldRef,
-} from '../components/fields/PhoneInputField';
 import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function ProfileScreen() {
@@ -32,12 +30,10 @@ export default function ProfileScreen() {
   const { data: user, isLoading: isUserLoading } = useUser();
   const updateUser = useUpdateUser();
   const { deleteAccount } = useAuthStore();
-  const phoneInputRef = useRef<PhoneInputFieldRef>(null);
 
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [formattedPhone, setFormattedPhone] = useState('');
-  const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
+  const [profileImageAsset, setProfileImageAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const profileImageUri = profileImageAsset?.uri ?? null;
   const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
 
   // Account Deletion Flow State (Apple Guideline 5.1.1(v))
@@ -50,9 +46,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (user) {
       setName(user.name || '');
-      setPhone(user.phone_number || '');
-      setFormattedPhone(user.phone_number || '');
-      setProfileImageUri(null);
+      setProfileImageAsset(null);
       setIsPhotoRemoved(false);
     }
   }, [user]);
@@ -60,7 +54,6 @@ export default function ProfileScreen() {
   const isDirty =
     Boolean(user) &&
     (name !== (user?.name || '') ||
-      (formattedPhone || phone) !== (user?.phone_number || '') ||
       profileImageUri !== null ||
       isPhotoRemoved);
 
@@ -88,9 +81,10 @@ export default function ProfileScreen() {
             allowsEditing: true,
             aspect: [1, 1],
             quality: 0.8,
+            preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
-            setProfileImageUri(result.assets[0].uri);
+            setProfileImageAsset(result.assets[0]);
             setIsPhotoRemoved(false);
           }
         },
@@ -109,7 +103,7 @@ export default function ProfileScreen() {
             quality: 0.8,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
-            setProfileImageUri(result.assets[0].uri);
+            setProfileImageAsset(result.assets[0]);
             setIsPhotoRemoved(false);
           }
         },
@@ -120,7 +114,7 @@ export default function ProfileScreen() {
               text: 'Remove Photo',
               style: 'destructive' as const,
               onPress: () => {
-                setProfileImageUri(null);
+                setProfileImageAsset(null);
                 setIsPhotoRemoved(true);
               },
             },
@@ -133,9 +127,7 @@ export default function ProfileScreen() {
   const handleReset = () => {
     if (user) {
       setName(user.name || '');
-      setPhone(user.phone_number || '');
-      setFormattedPhone(user.phone_number || '');
-      setProfileImageUri(null);
+      setProfileImageAsset(null);
       setIsPhotoRemoved(false);
     }
   };
@@ -184,7 +176,7 @@ export default function ProfileScreen() {
         setIsDeleteModalVisible(false);
         Alert.alert(
           'Account Deleted',
-          'Your account and all associated data have been permanently deleted from Money Log.',
+          'Your account and all associated data have been permanently deleted from moneylog.',
           [
             {
               text: 'OK',
@@ -210,46 +202,24 @@ export default function ProfileScreen() {
       return;
     }
 
-    if (phone && phoneInputRef.current && !phoneInputRef.current.isValidNumber(phone)) {
-      Alert.alert('Invalid Phone', 'Please enter a valid phone number for the selected country.');
-      return;
-    }
-
     try {
-      const phoneNumberToSave = formattedPhone || phone;
-
-      if (profileImageUri) {
+      if (profileImageAsset) {
         const formData = new FormData() as any;
         formData.append('name', name.trim());
-        if (phoneNumberToSave) {
-          formData.append('phone_number', phoneNumberToSave);
-        }
-
-        const filename = profileImageUri.split('/').pop() || 'profile.jpg';
-        const match = /\.(\w+)$/.exec(filename);
-        const typeMatch = match ? `image/${match[1]}` : 'image/jpeg';
-
-        formData.append('profile_image', {
-          uri: profileImageUri,
-          name: filename,
-          type: typeMatch,
-        });
+        formData.append('profile_image', prepareImageFormDataFile(profileImageAsset, 'profile'));
 
         await updateUser.mutateAsync(formData);
       } else {
         const payload: any = {
           name: name.trim(),
         };
-        if (phoneNumberToSave) {
-          payload.phone_number = phoneNumberToSave;
-        }
         if (isPhotoRemoved) {
           payload.remove_profile_image = true;
         }
         await updateUser.mutateAsync(payload);
       }
 
-      setProfileImageUri(null);
+      setProfileImageAsset(null);
       setIsPhotoRemoved(false);
       Alert.alert('Success', 'Profile updated successfully!');
     } catch (error: any) {
@@ -280,7 +250,7 @@ export default function ProfileScreen() {
     : null;
 
   const currentDisplayImage = !isPhotoRemoved
-    ? profileImageUri || (user.profile_image_url ? `${getBackendUrl()}${user.profile_image_url}` : null)
+    ? profileImageUri || resolveMediaUrl(user.profile_image_url)
     : null;
 
   return (
@@ -339,9 +309,9 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Email / Phone Subtitle */}
+          {/* Email Subtitle */}
           <Text className="text-xs text-slate-500 font-medium mb-1">
-            {user.email || 'No email registered'} • {formattedPhone || phone || user.phone_number || 'No phone set'}
+            {user.email || 'No email registered'}
           </Text>
 
           {/* Member Since Date */}
@@ -405,25 +375,6 @@ export default function ProfileScreen() {
               </View>
               <Text className="text-[10px] text-slate-400 mt-1 pl-1">
                 Your email address is your verified primary login ID and cannot be changed.
-              </Text>
-            </View>
-
-            {/* Phone Number Field (Editable Mobile Number) */}
-            <View className="pt-2 border-t border-slate-50">
-              <View className="flex-row items-center mb-1.5">
-                <Ionicons name="call-outline" size={14} color="#64748B" />
-                <Text className="text-xs font-bold text-slate-700 ml-1.5">
-                  Mobile Phone Number
-                </Text>
-              </View>
-              <PhoneInputField
-                ref={phoneInputRef}
-                value={phone}
-                onChangeText={setPhone}
-                onChangeFormattedText={setFormattedPhone}
-              />
-              <Text className="text-[10px] text-slate-400 mt-1.5 pl-1">
-                Used for account recovery and urgent notifications.
               </Text>
             </View>
 
@@ -493,7 +444,7 @@ export default function ProfileScreen() {
                 <View className="flex-1">
                   <Text className="text-sm font-bold text-slate-800">Privacy Policy</Text>
                   <Text className="text-[11px] text-slate-400 mt-0.5">
-                    How Money Log handles and protects your financial data.
+                    How moneylog handles and protects your financial data.
                   </Text>
                 </View>
               </View>
@@ -727,7 +678,7 @@ export default function ProfileScreen() {
                   </Text>
 
                   <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '500', marginBottom: 12, lineHeight: 18 }}>
-                    Deleting your account will immediately and permanently erase all your data across Money Log:
+                    Deleting your account will immediately and permanently erase all your data across moneylog:
                   </Text>
 
                   <View

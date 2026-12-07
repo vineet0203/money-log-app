@@ -4,6 +4,9 @@ import Toast from 'react-native-toast-message';
 
 const apiClient = axios.create({
   baseURL: getBackendUrl(),
+  headers: {
+    'x-client-type': 'mobile',
+  },
 });
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -75,7 +78,11 @@ apiClient.interceptors.response.use(
       try {
         const refreshToken = await AsyncStorage.getItem("refreshToken");
         if (refreshToken) {
-          const refreshResponse = await axios.post(`${getBackendUrl()}auth/refresh-token`, { refreshToken });
+          const refreshResponse = await axios.post(
+            `${getBackendUrl()}auth/refresh-token`,
+            { refreshToken },
+            { headers: { 'x-client-type': 'mobile' } }
+          );
           const { accessToken: newAccessToken, refreshToken: newRefreshToken } = refreshResponse.data;
           
           await AsyncStorage.setItem("accessToken", newAccessToken);
@@ -101,9 +108,10 @@ apiClient.interceptors.response.use(
       }
     }
     
-    // Suppress popups on 401 or refresh errors
+    // Suppress popups on 401, refresh errors, or plan-gating 403s handled by UI
     const isAuthError = error.response?.status === 401 || originalRequest?.url?.includes('/auth/refresh-token');
-    if (!isAuthError) {
+    const isPlanGatedError = error.response?.status === 403 && error.response?.data?.code === 'PLAN_UPGRADE_REQUIRED';
+    if (!isAuthError && !isPlanGatedError) {
       const message = error.response?.data?.error || error.response?.data?.details?.[0]?.message || 'Network error. Please try again.';
       Toast.show({
         type: 'error',

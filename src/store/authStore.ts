@@ -76,6 +76,9 @@ export const getBackendUrl = () => {
 // Setup global axios instance for the auth store
 export const authApi = axios.create({
   baseURL: getBackendUrl(),
+  headers: {
+    "x-client-type": "mobile",
+  },
 });
 
 authApi.interceptors.request.use(async (config) => {
@@ -142,7 +145,8 @@ authApi.interceptors.response.use(
 
         const refreshResponse = await axios.post(
           `${getBackendUrl()}auth/refresh-token`,
-          { refreshToken }
+          { refreshToken },
+          { headers: { "x-client-type": "mobile" } }
         );
 
         const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
@@ -582,7 +586,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       let profileResponse;
       try {
         profileResponse = await axios.get(`${getBackendUrl()}users/profile`, {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          headers: {
+            Authorization: `Bearer ${currentToken}`,
+            "x-client-type": "mobile",
+          },
         });
       } catch (error: any) {
         if (error.response?.status === 401) {
@@ -603,7 +610,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           try {
             const refreshResponse = await axios.post(
               `${getBackendUrl()}auth/refresh-token`,
-              { refreshToken }
+              { refreshToken },
+              { headers: { "x-client-type": "mobile" } }
             );
             const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
               refreshResponse.data;
@@ -614,7 +622,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             profileResponse = await axios.get(
               `${getBackendUrl()}users/profile`,
-              { headers: { Authorization: `Bearer ${newAccessToken}` } }
+              {
+                headers: {
+                  Authorization: `Bearer ${newAccessToken}`,
+                  "x-client-type": "mobile",
+                },
+              }
             );
           } catch (refreshError) {
             console.log("Refresh token invalid, logging out:", refreshError);

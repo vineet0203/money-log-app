@@ -534,6 +534,7 @@ export default function SubscriptionDetailScreen() {
         <OccurrenceTimeline
           subscriptionId={subscription.id}
           subscriptionName={subscription.name}
+          subscriptionType={subscription.type === 'income' ? 'income' : 'expense'}
           defaultAmount={subscription.amount}
           defaultCategoryId={subscription.category_id}
         />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   ScrollView,
@@ -67,10 +67,6 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
   const router = useRouter();
   const editingId = initialValues.id || null;
 
-  const { data: categories, isLoading: isLoadingCats } = useCategories();
-  const addSub = useAddSubscription();
-  const updateSub = useUpdateSubscription();
-
   // Basic Details
   const [type, setType] = useState<'expense' | 'income'>(initialValues.type || 'expense');
   const [name, setName] = useState(initialValues.name || '');
@@ -79,6 +75,21 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
   const [startDate, setStartDate] = useState(
     initialValues.startDate || dayjs().format('YYYY-MM-DD')
   );
+
+  const { data: categories, isLoading: isLoadingCats } = useCategories(type);
+  const addSub = useAddSubscription();
+  const updateSub = useUpdateSubscription();
+
+  useEffect(() => {
+    if (
+      !isLoadingCats &&
+      categoryId !== null &&
+      categories &&
+      !categories.some((c) => Number(c.id) === categoryId)
+    ) {
+      setCategoryId(null);
+    }
+  }, [type, categories, categoryId, isLoadingCats]);
 
   // Recurrence Cadence Parameters matching Web
   const [frequency, setFrequency] = useState<RecurrenceFrequency>(

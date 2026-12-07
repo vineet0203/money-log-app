@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.computerlog.moneylog",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "supportsTablet": true,
       "infoPlist": {
         "UISupportedInterfaceOrientations": [
@@ -21,10 +21,10 @@
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
         ],
-        "NSFaceIDUsageDescription": "Allow Money Log to use Face ID for fast and secure authentication.",
-        "NSPhotoLibraryUsageDescription": "Allow Money Log to select photos for your profile picture and receipts.",
-        "NSCameraUsageDescription": "Allow Money Log to access your camera to take a profile picture or scan receipts.",
-        "NSLocationWhenInUseUsageDescription": "Allow Money Log to access your location to show where transactions occurred.",
+        "NSFaceIDUsageDescription": "Allow moneylog to use Face ID for fast and secure authentication.",
+        "NSPhotoLibraryUsageDescription": "Allow moneylog to select photos for your profile picture and receipts.",
+        "NSCameraUsageDescription": "Allow moneylog to access your camera to take a profile picture or scan receipts.",
+        "NSLocationWhenInUseUsageDescription": "Allow moneylog to access your location to show where transactions occurred.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },

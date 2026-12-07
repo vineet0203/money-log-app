@@ -137,7 +137,7 @@ export default function AuthScreenLayout({
               resizeMode="contain"
               tintColor="#FFFFFF"
               accessible
-              accessibilityLabel="Money Log M Logo"
+              accessibilityLabel="moneylog M Logo"
             />
 
             {/* Inverted white Text Logo below M Logo */}
@@ -147,7 +147,7 @@ export default function AuthScreenLayout({
               resizeMode="contain"
               tintColor="#FFFFFF"
               accessible
-              accessibilityLabel="Money Log"
+              accessibilityLabel="moneylog"
             />
 
             {/* Tagline */}

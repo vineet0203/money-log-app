@@ -24,6 +24,7 @@ export default function SubscriptionsScreen() {
     data,
     isLoading,
     isError,
+    error,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -156,14 +157,28 @@ export default function SubscriptionsScreen() {
   };
 
   if (isError) {
+    const isPlanError = (error as any)?.response?.status === 403;
     return (
       <View className="flex-1 bg-slate-50 items-center justify-center px-6">
-        <View className="w-16 h-16 rounded-3xl bg-red-50 items-center justify-center mb-3">
-          <Ionicons name="alert-circle-outline" size={32} color="#EF4444" />
+        <View
+          className={`w-16 h-16 rounded-3xl items-center justify-center mb-3 ${
+            isPlanError ? 'bg-emerald-50' : 'bg-red-50'
+          }`}
+        >
+          <Ionicons
+            name={isPlanError ? 'lock-closed-outline' : 'alert-circle-outline'}
+            size={32}
+            color={isPlanError ? '#159A1D' : '#EF4444'}
+          />
         </View>
-        <Text className="text-base font-bold text-slate-800 mb-1">Failed to load subscriptions</Text>
+        <Text className="text-base font-bold text-slate-800 mb-1">
+          {isPlanError ? 'Personal Pro Feature' : 'Failed to load subscriptions'}
+        </Text>
         <Text className="text-xs text-slate-400 text-center mb-4">
-          Please check your network connection and try again.
+          {isPlanError
+            ? (error as any)?.response?.data?.error ||
+              'Subscriptions and recurring schedules require the Personal Pro plan.'
+            : 'Please check your network connection and try again.'}
         </Text>
         <TouchableOpacity
           onPress={() => refetch()}

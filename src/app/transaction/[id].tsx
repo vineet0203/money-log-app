@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import dayjs from 'dayjs';
@@ -22,7 +23,7 @@ import {
   useDeleteTransaction,
 } from '../../api/transactions';
 import { useCategories } from '../../api/categories';
-import { getBackendUrl } from '../../store/authStore';
+import { resolveMediaUrl, prepareImageFormDataFile } from '../../utils/media';
 import { inputBaseStyle } from '../../constants/inputStyles';
 
 export default function TransactionDetailsScreen() {
@@ -30,32 +31,105 @@ export default function TransactionDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const { data: transaction, isLoading, isError, refetch } = useTransaction(id as string);
-  const { data: categories } = useCategories();
-  const updateMutation = useUpdateTransaction();
-  const deleteMutation = useDeleteTransaction();
+  const [editTitle, setEditTitle] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editType, setEditType] = useState<'income' | 'expense'>('expense');
+  const [editCategoryId, setEditCategoryId] = useState<number | null>(null);
+  const [editNotes, setEditNotes] = useState('');
+  const [editReceiptAsset, setEditReceiptAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [editReceiptRemoved, setEditReceiptRemoved] = useState(false);
 
   // Modal States
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [isReceiptModalVisible, setReceiptModalVisible] = useState(false);
   const [isConfirmModalVisible, setConfirmModalVisible] = useState(false);
 
-  // Edit Form State
-  const [editTitle, setEditTitle] = useState('');
-  const [editAmount, setEditAmount] = useState('');
-  const [editType, setEditType] = useState<'income' | 'expense'>('expense');
-  const [editCategoryId, setEditCategoryId] = useState<number | null>(null);
-  const [editNotes, setEditNotes] = useState('');
+  const { data: transaction, isLoading, isError, refetch } = useTransaction(id as string);
+  const { data: categories, isLoading: isCatsLoading } = useCategories(editType);
+  const updateMutation = useUpdateTransaction();
+  const deleteMutation = useDeleteTransaction();
+
+  // Clear incompatible category when switching transaction type in edit modal
+  React.useEffect(() => {
+    if (
+      isEditModalVisible &&
+      !isCatsLoading &&
+      editCategoryId !== null &&
+      categories &&
+      !categories.some((c) => Number(c.id) === editCategoryId)
+    ) {
+      setEditCategoryId(null);
+    }
+  }, [editType, categories, editCategoryId, isCatsLoading, isEditModalVisible]);
 
   const openEditModal = () => {
     if (!transaction) return;
     setEditTitle(transaction.title || '');
     setEditAmount(transaction.amount ? String(Math.abs(parseFloat(transaction.amount))) : '');
-    setEditType((transaction.type as 'income' | 'expense') || 'expense');
+    setEditType(transaction.type === 'income' ? 'income' : 'expense');
     setEditCategoryId(transaction.category_id || null);
     setEditNotes(transaction.description || '');
+    setEditReceiptAsset(null);
+    setEditReceiptRemoved(false);
     setConfirmModalVisible(false);
     setEditModalVisible(true);
+  };
+
+  const handleSelectEditReceipt = () => {
+    const hasCurrentReceipt = !editReceiptRemoved && Boolean(editReceiptAsset?.uri || transaction?.receipt_url);
+    Alert.alert('Receipt Attachment', 'Choose a receipt photo source', [
+      {
+        text: 'Choose from Library',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permission needed', 'Please allow photo library access to upload a receipt.');
+            return;
+          }
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            quality: 0.8,
+            preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+          });
+          if (!result.canceled && result.assets && result.assets.length > 0) {
+            setEditReceiptAsset(result.assets[0]);
+            setEditReceiptRemoved(false);
+          }
+        },
+      },
+      {
+        text: 'Take Photo',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permission needed', 'Please allow camera access to capture a receipt.');
+            return;
+          }
+          const result = await ImagePicker.launchCameraAsync({
+            allowsEditing: true,
+            quality: 0.8,
+          });
+          if (!result.canceled && result.assets && result.assets.length > 0) {
+            setEditReceiptAsset(result.assets[0]);
+            setEditReceiptRemoved(false);
+          }
+        },
+      },
+      ...(hasCurrentReceipt
+        ? [
+            {
+              text: 'Remove Receipt',
+              style: 'destructive' as const,
+              onPress: () => {
+                setEditReceiptAsset(null);
+                setEditReceiptRemoved(true);
+              },
+            },
+          ]
+        : []),
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const handleSaveEdit = () => {
@@ -75,15 +149,33 @@ export default function TransactionDetailsScreen() {
   const handleConfirmSave = async () => {
     const parsedAmount = parseFloat(editAmount);
     try {
-      await updateMutation.mutateAsync({
-        id: id as string,
-        data: {
+      let payload: any;
+      if (editReceiptAsset || editReceiptRemoved) {
+        const formData = new FormData() as any;
+        formData.append('title', editTitle.trim());
+        formData.append('amount', String(parsedAmount));
+        formData.append('type', editType);
+        formData.append('category_id', editCategoryId !== null ? String(editCategoryId) : '');
+        formData.append('description', editNotes.trim());
+        if (editReceiptAsset) {
+          formData.append('receipt', prepareImageFormDataFile(editReceiptAsset, 'receipt'));
+        } else if (editReceiptRemoved) {
+          formData.append('remove_receipt', 'true');
+        }
+        payload = formData;
+      } else {
+        payload = {
           title: editTitle.trim(),
           amount: parsedAmount,
           type: editType,
           category_id: editCategoryId,
           description: editNotes.trim(),
-        },
+        };
+      }
+
+      await updateMutation.mutateAsync({
+        id: id as string,
+        data: payload,
       });
 
       Toast.show({
@@ -183,11 +275,8 @@ export default function TransactionDetailsScreen() {
   const iconBg = `${categoryColor}18`;
 
   // Receipt URL resolution
-  let receiptUrl = transaction.receipt_url || null;
-  if (receiptUrl && !receiptUrl.startsWith('http')) {
-    const base = getBackendUrl().replace(/\/api\/?$/, '');
-    receiptUrl = `${base}${receiptUrl.startsWith('/') ? '' : '/'}${receiptUrl}`;
-  }
+  const receiptUrl = resolveMediaUrl(transaction.receipt_url);
+  const editPreviewReceiptUri = !editReceiptRemoved ? (editReceiptAsset?.uri || receiptUrl) : null;
 
   return (
     <View className="flex-1 bg-slate-50">
@@ -588,38 +677,44 @@ export default function TransactionDetailsScreen() {
             <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
               Category
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="flex-row mb-4"
-            >
-              {categories?.map((cat) => {
-                const isSelected = editCategoryId === Number(cat.id);
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    onPress={() => setEditCategoryId(Number(cat.id))}
-                    className={`mr-2 px-3 py-2 rounded-xl flex-row items-center border ${
-                      isSelected
-                        ? 'bg-slate-900 border-slate-900'
-                        : 'bg-slate-50 border-slate-200'
-                    }`}
-                  >
-                    <View
-                      className="w-2.5 h-2.5 rounded-full mr-2"
-                      style={{ backgroundColor: cat.color || '#3B82F6' }}
-                    />
-                    <Text
-                      className={`text-xs font-bold ${
-                        isSelected ? 'text-white' : 'text-slate-700'
+            {categories && categories.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="flex-row mb-4"
+              >
+                {categories.map((cat) => {
+                  const isSelected = editCategoryId === Number(cat.id);
+                  return (
+                    <TouchableOpacity
+                      key={cat.id}
+                      onPress={() => setEditCategoryId(Number(cat.id))}
+                      className={`mr-2 px-3 py-2 rounded-xl flex-row items-center border ${
+                        isSelected
+                          ? 'bg-slate-900 border-slate-900'
+                          : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      {cat.name}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                      <View
+                        className="w-2.5 h-2.5 rounded-full mr-2"
+                        style={{ backgroundColor: cat.color || '#3B82F6' }}
+                      />
+                      <Text
+                        className={`text-xs font-bold ${
+                          isSelected ? 'text-white' : 'text-slate-700'
+                        }`}
+                      >
+                        {cat.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <Text className="text-xs text-slate-400 mb-4">
+                No {editType} categories found.
+              </Text>
+            )}
 
             {/* Description Notes */}
             <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
@@ -633,8 +728,53 @@ export default function TransactionDetailsScreen() {
               textAlignVertical="top"
               placeholder="Add any additional details or notes..."
               placeholderTextColor="#94A3B8"
-              className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm font-medium text-slate-800 min-h-[100px] mb-6"
+              className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm font-medium text-slate-800 min-h-[100px] mb-4"
             />
+
+            {/* Receipt Attachment */}
+            <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+              Receipt Attachment
+            </Text>
+            {editPreviewReceiptUri ? (
+              <View className="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden mb-6">
+                <Image
+                  source={{ uri: editPreviewReceiptUri }}
+                  className="w-full h-40 bg-slate-100"
+                  resizeMode="cover"
+                />
+                <View className="flex-row items-center justify-between p-3 bg-white border-t border-slate-100">
+                  <TouchableOpacity
+                    onPress={handleSelectEditReceipt}
+                    className="flex-1 py-2 rounded-xl bg-slate-100 items-center justify-center flex-row mr-2"
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="camera-outline" size={16} color="#0F172A" />
+                    <Text className="text-xs font-bold text-slate-800 ml-1.5">Replace</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setEditReceiptAsset(null);
+                      setEditReceiptRemoved(true);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-rose-50 border border-rose-100 items-center justify-center flex-row"
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                    <Text className="text-xs font-bold text-rose-600 ml-1.5">Remove</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <TouchableOpacity
+                onPress={handleSelectEditReceipt}
+                activeOpacity={0.75}
+                className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 items-center justify-center py-5 mb-6"
+              >
+                <Ionicons name="cloud-upload-outline" size={24} color="#64748B" />
+                <Text className="text-xs font-bold text-slate-600 mt-1.5">Attach Receipt Photo</Text>
+                <Text className="text-[11px] text-slate-400 mt-0.5">Library or Camera</Text>
+              </TouchableOpacity>
+            )}
 
             {/* Save Button */}
             <TouchableOpacity

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -9,9 +9,6 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
 import { useAuthStore } from "../../store/authStore";
-import PhoneInputField, {
-  PhoneInputFieldRef,
-} from "../../components/fields/PhoneInputField";
 import { signupSchema } from "../../validations/auth";
 import AuthScreenLayout from "../../components/auth/AuthScreenLayout";
 import { inputFillStyle } from '../../constants/inputStyles';
@@ -19,12 +16,9 @@ import { inputFillStyle } from '../../constants/inputStyles';
 export default function SignupScreen() {
   const router = useRouter();
   const { signup } = useAuthStore();
-  const phoneInputRef = useRef<PhoneInputFieldRef>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [formattedPhone, setFormattedPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -34,7 +28,6 @@ export default function SignupScreen() {
   const [errors, setErrors] = useState<{
     name?: string;
     email?: string;
-    phone?: string;
     password?: string;
     confirmPassword?: string;
     general?: string;
@@ -47,7 +40,6 @@ export default function SignupScreen() {
     const validation = signupSchema.safeParse({
       name,
       email,
-      phone,
       password,
       confirmPassword,
     });
@@ -63,23 +55,16 @@ export default function SignupScreen() {
       });
     }
 
-    // 2. Validate Phone Number with country validator if provided
-    if (phone && phone.trim() && !phoneInputRef.current?.isValidNumber(phone)) {
-      newErrors.phone =
-        "Please enter a valid phone number for the selected country";
-    }
-
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
-    // 3. API Registration Call
+    // 2. API Registration Call
     setLoading(true);
     const result = await signup({
       name: name.trim(),
       email: email.trim().toLowerCase(),
-      phone_number: (formattedPhone || phone || "").trim(),
       password,
     });
     setLoading(false);
@@ -94,20 +79,10 @@ export default function SignupScreen() {
       if (result.fields?.email) {
         apiErrors.email = result.fields.email;
       }
-      if (result.fields?.phone) {
-        apiErrors.phone = result.fields.phone;
-      }
 
-      // Context-aware fallback if specific field errors weren't in payload
       const errLower = (result.error || "").toLowerCase();
       if (!apiErrors.email && errLower.includes("email")) {
         apiErrors.email = "This email address is already registered.";
-      }
-      if (
-        !apiErrors.phone &&
-        (errLower.includes("phone") || errLower.includes("mobile"))
-      ) {
-        apiErrors.phone = "This mobile number is already registered.";
       }
 
       setErrors(apiErrors);
@@ -219,25 +194,7 @@ export default function SignupScreen() {
         ) : null}
       </View>
 
-      {/* 3. Phone Number (Optional) */}
-      <View className="mb-4">
-        <Text className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 ml-1">
-          Phone Number (Optional)
-        </Text>
-        <PhoneInputField
-          ref={phoneInputRef}
-          value={phone}
-          onChangeText={(text) => {
-            setPhone(text);
-            if (errors.phone || errors.general)
-              setErrors((prev) => ({ ...prev, phone: undefined, general: undefined }));
-          }}
-          onChangeFormattedText={setFormattedPhone}
-          error={errors.phone}
-        />
-      </View>
-
-      {/* 4. Password with Eye */}
+      {/* 3. Password with Eye */}
       <View className="mb-4">
         <Text className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 ml-1">
           Password *
@@ -287,7 +244,7 @@ export default function SignupScreen() {
         )}
       </View>
 
-      {/* 5. Confirm Password with Eye */}
+      {/* 4. Confirm Password with Eye */}
       <View className="mb-2">
         <Text className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 ml-1">
           Confirm Password *

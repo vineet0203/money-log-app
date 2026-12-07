@@ -34,6 +34,8 @@ export default function RenewalRemindersScreen() {
   const {
     data: subscriptions,
     isLoading: isSubsLoading,
+    isError: isSubsError,
+    error: subsError,
     refetch: refetchSubs,
   } = useSubscriptions({ limit: 100 });
 
@@ -44,8 +46,8 @@ export default function RenewalRemindersScreen() {
     refetch: refetchStats,
   } = useSubscriptionStats();
 
-  // 3. Fetch categories for chips
-  const { data: categories = [], refetch: refetchCats } = useCategories();
+  // 3. Fetch expense categories for chips
+  const { data: categories = [], refetch: refetchCats } = useCategories('expense');
 
   useFocusEffect(
     useCallback(() => {
@@ -106,6 +108,7 @@ export default function RenewalRemindersScreen() {
   }, [subscriptions, selectedCategoryId, searchQuery, activeTab]);
 
   const isLoading = (isSubsLoading || isStatsLoading) && !refreshing;
+  const isPlanLocked = isSubsError && (subsError as any)?.response?.status === 403;
 
   return (
     <View className="flex-1 bg-slate-50">
@@ -309,6 +312,19 @@ export default function RenewalRemindersScreen() {
 
           {isLoading ? (
             <ActivityIndicator color="#159A1D" className="mt-8" />
+          ) : isPlanLocked ? (
+            <View className="items-center justify-center py-12 bg-white rounded-3xl p-6 border border-emerald-100">
+              <View className="w-14 h-14 rounded-full bg-emerald-50 items-center justify-center mb-3">
+                <Ionicons name="lock-closed-outline" size={26} color="#159A1D" />
+              </View>
+              <Text className="text-base font-bold text-slate-800 mb-1">
+                Personal Pro Feature
+              </Text>
+              <Text className="text-xs font-medium text-slate-400 text-center max-w-[260px]">
+                {(subsError as any)?.response?.data?.error ||
+                  'Renewal reminders require the Personal Pro plan.'}
+              </Text>
+            </View>
           ) : processedList.length > 0 ? (
             processedList.map((sub: any) => {
               const isOverdue = sub.days_left < 0;

@@ -24,12 +24,13 @@ import {
   useUndoSubscriptionPayment,
   RecurringOccurrence,
 } from '../../api/subscriptions';
-import { useCategories } from '../../api/categories';
+import { useCategories, CategoryType } from '../../api/categories';
 import { inputFillStyle } from '../../constants/inputStyles';
 
 interface OccurrenceTimelineProps {
   subscriptionId: string | number;
   subscriptionName: string;
+  subscriptionType?: CategoryType;
   defaultAmount?: string | number;
   defaultCategoryId?: number | null;
 }
@@ -84,6 +85,7 @@ const generateIntelligentDescription = (
 export default function OccurrenceTimeline({
   subscriptionId,
   subscriptionName,
+  subscriptionType = 'expense',
   defaultAmount,
   defaultCategoryId,
 }: OccurrenceTimelineProps) {
@@ -104,7 +106,7 @@ export default function OccurrenceTimeline({
   const [payNotes, setPayNotes] = useState<string>('');
   const [isManualNotes, setIsManualNotes] = useState(false);
 
-  const { data: categories = [] } = useCategories();
+  const { data: categories = [] } = useCategories(subscriptionType);
 
   const { data, isLoading, refetch } = useGetOccurrences(subscriptionId, {
     status: statusFilter !== 'all' ? statusFilter : undefined,

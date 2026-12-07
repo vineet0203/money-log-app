@@ -1,14 +1,20 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Header from '../components/common/Header';
 import FloatingActionButton from '../components/common/FloatingActionButton';
-import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, Category } from '../api/categories';
+import { useCategories, useAddCategory, useUpdateCategory, useDeleteCategory, Category, CategoryType } from '../api/categories';
 import { inputBaseStyle } from '../constants/inputStyles';
 
 const AVAILABLE_COLORS = ['#F97316', '#3B82F6', '#A855F7', '#10B981', '#EF4444', '#EAB308', '#06B6D4', '#EC4899'];
 const AVAILABLE_ICONS = ['fast-food', 'home', 'car', 'game-controller', 'cart', 'airplane', 'fitness', 'medical', 'book', 'cafe'];
+
+const FILTER_TABS: { id: 'all' | CategoryType; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'expense', label: 'Expense' },
+  { id: 'income', label: 'Income' },
+];
 
 export default function CategoriesScreen() {
   const { data: categories, isLoading, refetch } = useCategories();
@@ -17,6 +23,7 @@ export default function CategoriesScreen() {
   const deleteCategoryMutation = useDeleteCategory();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<'all' | CategoryType>('all');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -34,13 +41,30 @@ export default function CategoriesScreen() {
 
   // Form State
   const [formName, setFormName] = useState('');
+  const [formType, setFormType] = useState<CategoryType>('expense');
   const [formBudget, setFormBudget] = useState('');
   const [formColor, setFormColor] = useState(AVAILABLE_COLORS[0]);
   const [formIcon, setFormIcon] = useState(AVAILABLE_ICONS[0]);
 
+  const tabCounts = useMemo(() => {
+    const all = categories || [];
+    return {
+      all: all.length,
+      expense: all.filter((c) => (c.type || 'expense') === 'expense').length,
+      income: all.filter((c) => c.type === 'income').length,
+    };
+  }, [categories]);
+
+  const filteredCategories = useMemo(() => {
+    if (!categories) return [];
+    if (typeFilter === 'all') return categories;
+    return categories.filter((c) => (c.type || 'expense') === typeFilter);
+  }, [categories, typeFilter]);
+
   const openAddModal = () => {
     setEditingCategory(null);
     setFormName('');
+    setFormType(typeFilter === 'income' ? 'income' : 'expense');
     setFormBudget('');
     setFormColor(AVAILABLE_COLORS[0]);
     setFormIcon(AVAILABLE_ICONS[0]);
@@ -50,6 +74,7 @@ export default function CategoriesScreen() {
   const openEditModal = (category: Category) => {
     setEditingCategory(category);
     setFormName(category.name);
+    setFormType(category.type || 'expense');
     setFormBudget(category.budgetLimit ? category.budgetLimit.toString() : '');
     setFormColor(category.color);
     setFormIcon(category.iconName as any);
@@ -62,19 +87,21 @@ export default function CategoriesScreen() {
       return;
     }
 
-    const parsedBudget = formBudget ? parseFloat(formBudget) : undefined;
+    const parsedBudget = formBudget && formType === 'expense' ? parseFloat(formBudget) : undefined;
 
     if (editingCategory) {
       updateCategoryMutation.mutate({
         id: editingCategory.id,
-        name: formName,
+        name: formName.trim(),
+        type: formType,
         icon_name: formIcon,
         color: formColor,
         budget_limit: parsedBudget
       });
     } else {
       addCategoryMutation.mutate({
-        name: formName,
+        name: formName.trim(),
+        type: formType,
         icon_name: formIcon,
         color: formColor,
         budget_limit: parsedBudget
@@ -96,6 +123,47 @@ export default function CategoriesScreen() {
     <View className="flex-1 bg-slate-50">
       <Header title="Categories & Budgets" showBack={true} />
 
+      {/* Expense / Income Filter Tabs */}
+      <View className="bg-white px-5 py-2.5 border-b border-slate-100">
+        <View className="flex-row bg-slate-100 p-1 rounded-2xl">
+          {FILTER_TABS.map((tab) => {
+            const isActive = typeFilter === tab.id;
+            const count = tabCounts[tab.id];
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                onPress={() => setTypeFilter(tab.id)}
+                activeOpacity={0.7}
+                className={`flex-1 py-2 items-center justify-center rounded-xl flex-row ${
+                  isActive ? 'bg-white shadow-xs' : ''
+                }`}
+              >
+                <Text
+                  className={`text-xs ${
+                    isActive ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-semibold'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+                <View
+                  className={`ml-1.5 px-1.5 py-0.2 rounded-full ${
+                    isActive ? 'bg-slate-100' : 'bg-slate-200/70'
+                  }`}
+                >
+                  <Text
+                    className={`text-[10px] ${
+                      isActive ? 'text-slate-900 font-bold' : 'text-slate-500 font-medium'
+                    }`}
+                  >
+                    {count}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
       <ScrollView 
         contentContainerStyle={{ padding: 20, paddingBottom: 100 }} 
         showsVerticalScrollIndicator={false}
@@ -105,10 +173,11 @@ export default function CategoriesScreen() {
       >
         {isLoading ? (
           <ActivityIndicator color="#6BCB77" className="mt-10" />
-        ) : categories && categories.length > 0 ? (
-          categories.map(category => {
+        ) : filteredCategories.length > 0 ? (
+          filteredCategories.map(category => {
+            const isIncome = category.type === 'income';
             const spent = category.spentThisMonth || 0;
-            const budget = category.budgetLimit || 0;
+            const budget = !isIncome ? (category.budgetLimit || 0) : 0;
             const progress = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
             const isOverBudget = budget > 0 && spent > budget;
 
@@ -120,8 +189,29 @@ export default function CategoriesScreen() {
                   </View>
                   
                   <View className="flex-1 justify-center">
-                    <Text className="text-base font-extrabold text-slate-800">{category.name}</Text>
-                    {budget > 0 ? (
+                    <View className="flex-row items-center flex-wrap gap-1.5">
+                      <Text className="text-base font-extrabold text-slate-800">{category.name}</Text>
+                      <View
+                        className={`px-2 py-0.5 rounded-full border ${
+                          isIncome
+                            ? 'bg-emerald-50 border-emerald-200'
+                            : 'bg-rose-50 border-rose-200'
+                        }`}
+                      >
+                        <Text
+                          className={`text-[10px] font-bold ${
+                            isIncome ? 'text-[#159A1D]' : 'text-rose-600'
+                          }`}
+                        >
+                          {isIncome ? 'Income' : 'Expense'}
+                        </Text>
+                      </View>
+                    </View>
+                    {isIncome ? (
+                      <Text className="text-xs font-bold text-[#159A1D] mt-1">
+                        Earned ${spent.toFixed(2)} this month
+                      </Text>
+                    ) : budget > 0 ? (
                       <Text className="text-xs font-bold text-slate-500 mt-1">
                         Spent ${spent.toFixed(2)} of ${budget.toFixed(2)}
                       </Text>
@@ -194,13 +284,52 @@ export default function CategoriesScreen() {
           </View>
 
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}>
+            {/* Category Type Selector */}
+            <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Category Type</Text>
+            <View className="flex-row bg-slate-100 p-1 rounded-2xl mb-5">
+              <TouchableOpacity
+                onPress={() => setFormType('expense')}
+                activeOpacity={0.7}
+                className={`flex-1 py-3 items-center justify-center rounded-xl border ${
+                  formType === 'expense'
+                    ? 'bg-rose-50 border-rose-200 shadow-xs'
+                    : 'border-transparent'
+                }`}
+              >
+                <Text
+                  className={`text-sm font-bold ${
+                    formType === 'expense' ? 'text-rose-600 font-black' : 'text-slate-500'
+                  }`}
+                >
+                  Expense
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setFormType('income')}
+                activeOpacity={0.7}
+                className={`flex-1 py-3 items-center justify-center rounded-xl border ${
+                  formType === 'income'
+                    ? 'bg-emerald-50 border-emerald-200 shadow-xs'
+                    : 'border-transparent'
+                }`}
+              >
+                <Text
+                  className={`text-sm font-bold ${
+                    formType === 'income' ? 'text-[#159A1D] font-black' : 'text-slate-500'
+                  }`}
+                >
+                  Income
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             {/* Name Input */}
             <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Category Name</Text>
             <View className="bg-slate-50 rounded-2xl border border-slate-100 px-4 py-4 mb-5">
               <TextInput 
                 value={formName}
                 onChangeText={setFormName}
-                placeholder="e.g. Groceries"
+                placeholder={formType === 'income' ? 'e.g. Salary, Freelance' : 'e.g. Groceries'}
                 placeholderTextColor="#94A3B8"
                 className="text-base font-bold text-slate-800"
                 autoFocus={!editingCategory}
@@ -208,20 +337,24 @@ export default function CategoriesScreen() {
               />
             </View>
 
-            {/* Budget Input */}
-            <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Monthly Budget (Optional)</Text>
-            <View className="flex-row items-center bg-slate-50 rounded-2xl border border-slate-100 px-4 py-4 mb-6">
-              <Text className="text-base font-extrabold text-slate-800 mr-1">$</Text>
-              <TextInput 
-                value={formBudget}
-                onChangeText={setFormBudget}
-                placeholder="0.00"
-                placeholderTextColor="#94A3B8"
-                keyboardType="decimal-pad"
-                className="text-base font-bold text-slate-800 flex-1"
-                style={inputBaseStyle}
-              />
-            </View>
+            {/* Budget Input (For Expense categories) */}
+            {formType === 'expense' && (
+              <>
+                <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Monthly Budget (Optional)</Text>
+                <View className="flex-row items-center bg-slate-50 rounded-2xl border border-slate-100 px-4 py-4 mb-6">
+                  <Text className="text-base font-extrabold text-slate-800 mr-1">$</Text>
+                  <TextInput 
+                    value={formBudget}
+                    onChangeText={setFormBudget}
+                    placeholder="0.00"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="decimal-pad"
+                    className="text-base font-bold text-slate-800 flex-1"
+                    style={inputBaseStyle}
+                  />
+                </View>
+              </>
+            )}
 
             {/* Color Picker */}
             <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 ml-1">Color Theme</Text>

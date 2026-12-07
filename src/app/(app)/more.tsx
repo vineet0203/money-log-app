@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useUser } from '../../api/users';
 import UserCard from '../../components/morescreen/UserCard';
 import SettingsItem from '../../components/morescreen/SettingsItem';
-import { getBackendUrl } from '../../store/authStore';
+import { resolveMediaUrl } from '../../utils/media';
 
 export default function More() {
   const { logout } = useAuthStore();
@@ -15,7 +15,7 @@ export default function More() {
   const router = useRouter();
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
 
-  const profileImageUrl = user?.profile_image_url ? `${getBackendUrl()}${user.profile_image_url}` : undefined;
+  const profileImageUrl = resolveMediaUrl(user?.profile_image_url) ?? undefined;
 
   return (
     <View className="flex-1 bg-slate-50">
@@ -28,7 +28,7 @@ export default function More() {
         >
           <UserCard 
             name={user?.name || "User"} 
-            email={user?.email || user?.phone_number || "No email"}
+            email={user?.email || "No email"}
             avatarUrl={profileImageUrl}
           />
         </TouchableOpacity>

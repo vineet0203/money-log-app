@@ -128,7 +128,7 @@ export default function SplashScreen() {
             style={{ width: logoWidth, height: logoHeight }}
             resizeMode="contain"
             accessible
-            accessibilityLabel="Money Log logo"
+            accessibilityLabel="moneylog logo"
           />
         </Animated.View>
 

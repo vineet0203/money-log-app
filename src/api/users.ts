@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from './client';
 
+export interface UserSubscriptionSummary {
+  has_selected_plan: boolean;
+  plan_id: 'free' | 'personal-pro' | 'family-business' | null;
+  billing_interval: 'monthly' | 'yearly' | null;
+  status: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+}
+
 export interface UserProfile {
   id: number;
   firebase_uid?: string;
@@ -11,7 +20,9 @@ export interface UserProfile {
   global_sms_enabled: boolean;
   global_email_enabled: boolean;
   global_push_enabled: boolean;
+  timezone?: string;
   created_at?: string;
+  subscription?: UserSubscriptionSummary;
 }
 
 export const useUser = () => {

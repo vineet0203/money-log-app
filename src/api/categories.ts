@@ -1,9 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from './client';
 
+export type CategoryType = 'expense' | 'income';
+
 export interface Category {
   id: string | number;
   name: string;
+  type: CategoryType;
   iconName: string;
   color: string;
   budgetLimit?: number;
@@ -12,6 +15,7 @@ export interface Category {
 
 interface AddCategoryData {
   name: string;
+  type?: CategoryType;
   icon_name: string;
   color: string;
   budget_limit?: number;
@@ -21,14 +25,17 @@ interface UpdateCategoryData extends AddCategoryData {
   id: string | number;
 }
 
-export const useCategories = () => {
+export const useCategories = (type?: CategoryType) => {
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', type || 'all'],
     queryFn: async (): Promise<Category[]> => {
-      const response = await apiClient.get('categories');
+      const response = await apiClient.get('categories', {
+        params: type ? { type } : undefined,
+      });
       return response.data.map((cat: any) => ({
         id: cat.id.toString(),
         name: cat.name,
+        type: cat.type === 'income' ? 'income' : 'expense',
         iconName: cat.icon_name || 'folder',
         color: cat.color || '#94A3B8',
         budgetLimit: cat.budget_limit ? parseFloat(cat.budget_limit) : undefined,
