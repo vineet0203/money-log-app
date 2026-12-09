@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useGetLiabilityByAccountId } from '../../api/liabilities';
+import { formatDate } from '../../utils/date';
 
 interface LiabilityInfoCardProps {
   accountId: number | string;
@@ -36,11 +37,7 @@ export default function LiabilityInfoCard({ accountId }: LiabilityInfoCardProps)
     return `$${Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const formatDate = (val: string | null | undefined) => {
-    if (!val) return 'N/A';
-    return new Date(val).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  };
-  
+
   let parsedAprs: any[] = [];
   if (liability.aprs) {
     parsedAprs = typeof (liability as any).aprs === 'string' ? JSON.parse((liability as any).aprs) : (liability as any).aprs;

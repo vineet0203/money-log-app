@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
+import { formatDate, formatShortDate } from '../../utils/date';
 import SearchBar from '../../components/common/SearchBar';
 import {
   BillListItem,
@@ -103,7 +103,7 @@ export default function BillsPaymentsTabScreen() {
     if (!item.recurring_id) return;
     Alert.alert(
       'Skip Bill Occurrence',
-      `Skip "${item.name}" due ${dayjs(item.due_date).format('MMM D, YYYY')}?`,
+      `Skip "${item.name}" due ${formatDate(item.due_date)}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -171,7 +171,7 @@ export default function BillsPaymentsTabScreen() {
               </Text>
               <Text className="text-[11px] text-slate-500 mt-0.5">
                 ${Number(billStats.nextDue.amount || 0).toFixed(2)} •{' '}
-                {dayjs(billStats.nextDue.due_date).format('MMM D')}
+                {formatShortDate(billStats.nextDue.due_date)}
               </Text>
             </>
           ) : (
@@ -341,9 +341,9 @@ export default function BillsPaymentsTabScreen() {
                   ? item.account_number
                     ? `Biller • Acct ${item.account_number}`
                     : 'Biller / Vendor'
-                  : `${item.frequency?.replace('_', ' ') || 'Monthly'} • Due ${dayjs(
+                  : `${item.frequency?.replace('_', ' ') || 'Monthly'} • Due ${formatShortDate(
                       item.due_date
-                    ).format('MMM D')}`}
+                    )}`}
               </Text>
             </View>
           </View>

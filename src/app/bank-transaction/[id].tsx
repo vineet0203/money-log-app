@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Header from '../../components/common/Header';
 import BankLogo from '../../components/common/BankLogo';
 import { useAccountTransaction } from '../../api/accounts';
+import { formatDate } from '../../utils/date';
 
 export default function BankTransactionDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -41,7 +42,7 @@ export default function BankTransactionDetailScreen() {
   if (txn.datetime) {
     dateStr = new Date(txn.datetime).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   } else if (txn.date) {
-    dateStr = new Date(txn.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    dateStr = formatDate(txn.date);
   }
 
   // Parse location and meta safely

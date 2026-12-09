@@ -8,6 +8,7 @@ import BankLogo from '../../components/common/BankLogo';
 import LiabilityInfoCard from '../../components/cards/LiabilityInfoCard';
 
 import { useAccountDetails, useAccountTransactions } from '../../api/accounts';
+import { formatDate } from '../../utils/date';
 
 export default function AccountDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -237,7 +238,7 @@ export default function AccountDetailScreen() {
                   {txn.merchant_name || txn.name}
                 </Text>
                 <Text className="text-slate-500 font-medium text-xs mt-1">
-                  {new Date(txn.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {formatDate(txn.date)}
                   {txn.pending ? ' • Pending' : ''}
                 </Text>
               </View>

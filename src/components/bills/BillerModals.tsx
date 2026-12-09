@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
+import { formatShortDate, toDateInputString } from '../../utils/date';
 import { useCategories } from '../../api/categories';
 import { validatePickedImageAsset } from '../../utils/media';
 import { BillerData, useCreateBiller, useUpdateBiller, usePayBiller } from '../../api/billers';
@@ -38,6 +38,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
   const [accountNumber, setAccountNumber] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [dueDate, setDueDate] = useState(toDateInputString());
 
   useEffect(() => {
     if (!visible) return;
@@ -49,6 +50,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       setAccountNumber(editingBiller.account_number || '');
       setPhoneNumber(editingBiller.phone_number || '');
       setEmail(editingBiller.email || '');
+      setDueDate(editingBiller.due_date ? String(editingBiller.due_date).split('T')[0] : '');
     } else {
       setName('');
       setAmount('');
@@ -57,6 +59,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       setAccountNumber('');
       setPhoneNumber('');
       setEmail('');
+      setDueDate(toDateInputString());
     }
   }, [visible, editingBiller, categories]);
 
@@ -77,6 +80,12 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       return;
     }
 
+    const trimmedDueDate = dueDate.trim();
+    if (trimmedDueDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedDueDate)) {
+      Toast.show({ type: 'error', text1: 'Due date must be YYYY-MM-DD' });
+      return;
+    }
+
     const payload = {
       name: name.trim(),
       category_id: categoryId,
@@ -84,6 +93,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       account_number: accountNumber.trim() || null,
       phone_number: phoneNumber.trim() || null,
       email: email.trim() || null,
+      due_date: trimmedDueDate || null,
     };
 
     try {
@@ -197,7 +207,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
               />
             </View>
 
-            <View className="mb-4">
+            <View className="mb-3">
               <Text className="text-xs font-bold text-slate-600 mb-1.5">Email</Text>
               <TextInput
                 value={email}
@@ -205,6 +215,17 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
                 keyboardType="email-address"
                 autoCapitalize="none"
                 placeholder="Optional email"
+                placeholderTextColor="#94A3B8"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900"
+              />
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-slate-600 mb-1.5">Due Date (YYYY-MM-DD)</Text>
+              <TextInput
+                value={dueDate}
+                onChangeText={setDueDate}
+                placeholder="YYYY-MM-DD"
                 placeholderTextColor="#94A3B8"
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900"
               />
@@ -265,14 +286,14 @@ export function PayBillModal({ target, onClose }: PayBillModalProps) {
   const payBiller = usePayBiller();
 
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [date, setDate] = useState(toDateInputString());
   const [notes, setNotes] = useState('');
   const [receiptAsset, setReceiptAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
 
   useEffect(() => {
     if (!target) return;
     setAmount(target.amount > 0 ? String(target.amount) : '');
-    setDate(dayjs().format('YYYY-MM-DD'));
+    setDate(toDateInputString());
     setNotes('');
     setReceiptAsset(null);
   }, [target]);
@@ -336,7 +357,7 @@ export function PayBillModal({ target, onClose }: PayBillModalProps) {
         await payBiller.mutateAsync({
           id: target.id,
           amount: parsedAmount,
-          date: date.trim() || dayjs().format('YYYY-MM-DD'),
+          date: date.trim() || toDateInputString(),
           notes: notes.trim() || undefined,
           receipt: receiptAsset,
         });
@@ -345,7 +366,7 @@ export function PayBillModal({ target, onClose }: PayBillModalProps) {
           subscriptionId: target.recurringId,
           occurrenceId: target.id,
           amount: parsedAmount,
-          date: date.trim() || dayjs().format('YYYY-MM-DD'),
+          date: date.trim() || toDateInputString(),
           category_id: target.categoryId ?? undefined,
           notes: notes.trim() || undefined,
           receipt: receiptAsset,
@@ -571,7 +592,7 @@ export function SelectUpcomingBillModal({
                       {item.category_name || 'Bill'} •{' '}
                       {item.item_type === 'biller'
                         ? 'Biller'
-                        : `Due ${dayjs(item.due_date).format('MMM D')}`}
+                        : `Due ${formatShortDate(item.due_date)}`}
                     </Text>
                   </View>
                   <Text className="text-sm font-black text-[#159A1D]">

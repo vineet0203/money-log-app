@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
+import { formatDate, formatShortDate } from '../utils/date';
 import Header from '../components/common/Header';
 import SearchBar from '../components/common/SearchBar';
 import { useCategories } from '../api/categories';
@@ -179,6 +179,11 @@ export default function BillersVendorsScreen() {
                         {[item.phone_number, item.email].filter(Boolean).join(' • ')}
                       </Text>
                     )}
+                    {item.due_date && (
+                      <Text className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                        Due {formatDate(item.due_date)}
+                      </Text>
+                    )}
                   </View>
                 </View>
                 <View className="items-end">
@@ -187,7 +192,7 @@ export default function BillersVendorsScreen() {
                   </Text>
                   <Text className="text-[10px] text-slate-400 mt-0.5">
                     {item.last_paid_at
-                      ? `Paid ${dayjs(item.last_paid_at).format('MMM D')}`
+                      ? `Paid ${formatShortDate(item.last_paid_at)}`
                       : 'Never paid'}
                   </Text>
                 </View>

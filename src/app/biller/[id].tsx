@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import dayjs from 'dayjs';
 import Header from '../../components/common/Header';
+import { formatDate } from '../../utils/date';
 import { useBillerDetails } from '../../api/billers';
 import {
   BillerFormModal,
@@ -89,6 +89,14 @@ export default function BillerDetailsScreen() {
                   Email: <Text className="font-semibold">{biller.email}</Text>
                 </Text>
               )}
+              {biller.due_date && (
+                <Text className="text-xs text-slate-600">
+                  Due Date:{' '}
+                  <Text className="font-semibold">
+                    {formatDate(biller.due_date)}
+                  </Text>
+                </Text>
+              )}
             </View>
 
             <TouchableOpacity
@@ -127,7 +135,7 @@ export default function BillerDetailsScreen() {
               <Text className="text-[11px] font-bold text-slate-400 uppercase">Last Paid</Text>
               <Text className="text-xs font-bold text-slate-700 mt-1.5">
                 {stats?.lastPaidDate
-                  ? dayjs(stats.lastPaidDate).format('MMM D, YY')
+                  ? formatDate(stats.lastPaidDate)
                   : 'Never'}
               </Text>
             </View>
@@ -160,7 +168,7 @@ export default function BillerDetailsScreen() {
                       )}
                     </View>
                     <Text className="text-xs text-slate-500 mt-0.5">
-                      {dayjs(tx.date).format('MMM D, YYYY')}
+                      {formatDate(tx.date)}
                       {tx.description ? ` • ${tx.description}` : ''}
                     </Text>
                   </View>

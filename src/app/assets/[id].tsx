@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
 import Header from '../../components/common/Header';
 import { useGetAssetReportDetails } from '../../api/plaid';
+import { formatShortDate } from '../../utils/date';
 
 const screenWidth = Dimensions.get('window').width;
 
@@ -76,7 +77,7 @@ export default function AssetReportDetailsScreen() {
       .map((date) => {
         return {
           value: historicalMap[date],
-          label: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          label: formatShortDate(date, date),
           dateString: date
         };
       });
