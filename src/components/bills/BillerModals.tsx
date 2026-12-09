@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { useCategories } from '../../api/categories';
+import { validatePickedImageAsset } from '../../utils/media';
 import { BillerData, useCreateBiller, useUpdateBiller, usePayBiller } from '../../api/billers';
 import { BillListItem, usePayOccurrence } from '../../api/subscriptions';
 
@@ -291,6 +292,11 @@ export function PayBillModal({ target, onClose }: PayBillModalProps) {
           quality: 0.8,
         });
         if (!res.canceled && res.assets?.[0]) {
+          const validationError = validatePickedImageAsset(res.assets[0]);
+          if (validationError) {
+            Alert.alert('Invalid Image', validationError);
+            return;
+          }
           setReceiptAsset(res.assets[0]);
         }
       } else {
@@ -304,6 +310,11 @@ export function PayBillModal({ target, onClose }: PayBillModalProps) {
           quality: 0.8,
         });
         if (!res.canceled && res.assets?.[0]) {
+          const validationError = validatePickedImageAsset(res.assets[0]);
+          if (validationError) {
+            Alert.alert('Invalid Image', validationError);
+            return;
+          }
           setReceiptAsset(res.assets[0]);
         }
       }

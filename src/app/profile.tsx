@@ -20,7 +20,7 @@ import dayjs from 'dayjs';
 import Header from '../components/common/Header';
 import { useUser, useUpdateUser } from '../api/users';
 import { useAuthStore } from '../store/authStore';
-import { resolveMediaUrl, prepareImageFormDataFile } from '../utils/media';
+import { resolveMediaUrl, prepareImageFormDataFile, validatePickedImageAsset } from '../utils/media';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { inputBaseStyle } from '../constants/inputStyles';
 
@@ -84,6 +84,11 @@ export default function ProfileScreen() {
             preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
+            const validationError = validatePickedImageAsset(result.assets[0]);
+            if (validationError) {
+              Alert.alert('Invalid Image', validationError);
+              return;
+            }
             setProfileImageAsset(result.assets[0]);
             setIsPhotoRemoved(false);
           }
@@ -103,6 +108,11 @@ export default function ProfileScreen() {
             quality: 0.8,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
+            const validationError = validatePickedImageAsset(result.assets[0]);
+            if (validationError) {
+              Alert.alert('Invalid Image', validationError);
+              return;
+            }
             setProfileImageAsset(result.assets[0]);
             setIsPhotoRemoved(false);
           }

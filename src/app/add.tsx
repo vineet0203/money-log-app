@@ -18,7 +18,7 @@ import Toast from "react-native-toast-message";
 import { useCategories } from "../api/categories";
 import { useAddTransaction } from "../api/transactions";
 import { inputBaseStyle } from '../constants/inputStyles';
-import { prepareImageFormDataFile } from "../utils/media";
+import { prepareImageFormDataFile, validatePickedImageAsset } from "../utils/media";
 
 export default function AddScreen() {
   const params = useLocalSearchParams();
@@ -136,6 +136,11 @@ export default function AddScreen() {
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
+      const validationError = validatePickedImageAsset(result.assets[0]);
+      if (validationError) {
+        Alert.alert("Invalid Image", validationError);
+        return;
+      }
       setReceiptAsset(result.assets[0]);
     }
   };

@@ -23,7 +23,7 @@ import {
   useDeleteTransaction,
 } from '../../api/transactions';
 import { useCategories } from '../../api/categories';
-import { resolveMediaUrl, prepareImageFormDataFile } from '../../utils/media';
+import { resolveMediaUrl, prepareImageFormDataFile, validatePickedImageAsset } from '../../utils/media';
 import { inputBaseStyle } from '../../constants/inputStyles';
 
 export default function TransactionDetailsScreen() {
@@ -93,6 +93,11 @@ export default function TransactionDetailsScreen() {
             preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
+            const validationError = validatePickedImageAsset(result.assets[0]);
+            if (validationError) {
+              Alert.alert('Invalid Image', validationError);
+              return;
+            }
             setEditReceiptAsset(result.assets[0]);
             setEditReceiptRemoved(false);
           }
@@ -111,6 +116,11 @@ export default function TransactionDetailsScreen() {
             quality: 0.8,
           });
           if (!result.canceled && result.assets && result.assets.length > 0) {
+            const validationError = validatePickedImageAsset(result.assets[0]);
+            if (validationError) {
+              Alert.alert('Invalid Image', validationError);
+              return;
+            }
             setEditReceiptAsset(result.assets[0]);
             setEditReceiptRemoved(false);
           }

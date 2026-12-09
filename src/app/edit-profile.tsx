@@ -14,7 +14,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import Header from '../components/common/Header';
 import { useUser, useUpdateUser } from '../api/users';
-import { resolveMediaUrl, prepareImageFormDataFile } from '../utils/media';
+import { resolveMediaUrl, prepareImageFormDataFile, validatePickedImageAsset } from '../utils/media';
 import { inputBaseStyle } from '../constants/inputStyles';
 
 export default function EditProfileScreen() {
@@ -51,6 +51,11 @@ export default function EditProfileScreen() {
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
+      const validationError = validatePickedImageAsset(result.assets[0]);
+      if (validationError) {
+        Alert.alert('Invalid Image', validationError);
+        return;
+      }
       setProfileImageAsset(result.assets[0]);
     }
   };

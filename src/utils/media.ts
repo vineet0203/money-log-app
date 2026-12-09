@@ -1,6 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
 import { getBackendUrl } from '../store/authStore';
 
+export const MAX_UPLOAD_SIZE_BYTES = 1 * 1024 * 1024; // 1 MB
+export const MAX_UPLOAD_SIZE_LABEL = '1MB';
+
 const MIME_BY_EXTENSION: Record<string, { mime: string; ext: string }> = {
   jpg: { mime: 'image/jpeg', ext: 'jpg' },
   jpeg: { mime: 'image/jpeg', ext: 'jpg' },
@@ -82,4 +85,34 @@ export function prepareImageFormDataFile(
     name: finalName,
     type: finalMime,
   };
+}
+
+/**
+ * Validates picked/captured mobile image asset for allowed type and max 1MB size.
+ * Returns an error message string if invalid, or null if valid.
+ */
+export function validatePickedImageAsset(
+  asset: ImagePicker.ImagePickerAsset
+): string | null {
+  const mimeRaw = (asset.mimeType || '').split(';')[0].trim().toLowerCase();
+  const canonicalMime = mimeRaw ? CANONICAL_MIME[mimeRaw] || mimeRaw : '';
+  const cleanPath = (asset.fileName || asset.uri || '').split('?')[0].split('#')[0];
+  const extMatch = /\.([a-zA-Z0-9]+)$/.exec(cleanPath);
+  const extLower = extMatch ? extMatch[1].toLowerCase() : '';
+
+  const isAllowedByMime = Boolean(canonicalMime && EXT_BY_MIME[canonicalMime]);
+  const isAllowedByExt = Boolean(extLower && MIME_BY_EXTENSION[extLower]);
+  const isGenericOrEmptyMime =
+    !canonicalMime || canonicalMime === 'image' || canonicalMime === 'application/octet-stream';
+
+  if (!isAllowedByMime && !(isGenericOrEmptyMime && isAllowedByExt)) {
+    return 'Invalid file type. Only JPG, PNG, WEBP, or HEIC images are allowed.';
+  }
+
+  if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_UPLOAD_SIZE_BYTES) {
+    const mb = (asset.fileSize / (1024 * 1024)).toFixed(2);
+    return `Image size must be ${MAX_UPLOAD_SIZE_LABEL} or less (selected file is ${mb} MB).`;
+  }
+
+  return null;
 }
