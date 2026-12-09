@@ -69,7 +69,7 @@ interface AuthState {
 }
 
 export const getBackendUrl = () => {
-  const url = process.env.EXPO_PUBLIC_API_URL || "http://localhost:5001/api";
+  const url = process.env.EXPO_PUBLIC_API_URL || "http://localhost:4001/api";
   return url.endsWith("/") ? url : url + "/";
 };
 
