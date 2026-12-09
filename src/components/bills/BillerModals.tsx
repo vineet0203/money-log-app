@@ -13,9 +13,10 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import Toast from 'react-native-toast-message';
-import { formatShortDate, toDateInputString } from '../../utils/date';
+import { formatDate, formatShortDate, toDateInputString } from '../../utils/date';
 import { useCategories } from '../../api/categories';
 import { validatePickedImageAsset } from '../../utils/media';
 import { BillerData, useCreateBiller, useUpdateBiller, usePayBiller } from '../../api/billers';
@@ -39,6 +40,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [dueDate, setDueDate] = useState(toDateInputString());
+  const [showDueDatePicker, setShowDueDatePicker] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -50,7 +52,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       setAccountNumber(editingBiller.account_number || '');
       setPhoneNumber(editingBiller.phone_number || '');
       setEmail(editingBiller.email || '');
-      setDueDate(editingBiller.due_date ? String(editingBiller.due_date).split('T')[0] : '');
+      setDueDate(editingBiller.due_date ? String(editingBiller.due_date).split('T')[0] : toDateInputString());
     } else {
       setName('');
       setAmount('');
@@ -81,8 +83,8 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
     }
 
     const trimmedDueDate = dueDate.trim();
-    if (trimmedDueDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedDueDate)) {
-      Toast.show({ type: 'error', text1: 'Due date must be YYYY-MM-DD' });
+    if (!trimmedDueDate || !/^\d{4}-\d{2}-\d{2}$/.test(trimmedDueDate)) {
+      Toast.show({ type: 'error', text1: 'Please select a valid due date' });
       return;
     }
 
@@ -93,7 +95,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
       account_number: accountNumber.trim() || null,
       phone_number: phoneNumber.trim() || null,
       email: email.trim() || null,
-      due_date: trimmedDueDate || null,
+      due_date: trimmedDueDate,
     };
 
     try {
@@ -142,7 +144,7 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
             </View>
 
             <View className="mb-3">
-              <Text className="text-xs font-bold text-slate-600 mb-1.5">Expense Category *</Text>
+              <Text className="text-xs font-bold text-slate-600 mb-1.5">Category *</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="flex-row gap-2">
                   {categories.map((cat) => {
@@ -221,14 +223,32 @@ export function BillerFormModal({ visible, onClose, editingBiller }: BillerFormM
             </View>
 
             <View className="mb-4">
-              <Text className="text-xs font-bold text-slate-600 mb-1.5">Due Date (YYYY-MM-DD)</Text>
-              <TextInput
-                value={dueDate}
-                onChangeText={setDueDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94A3B8"
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900"
-              />
+              <Text className="text-xs font-bold text-slate-600 mb-1.5">Due Date *</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => setShowDueDatePicker((prev) => !prev)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 flex-row items-center justify-between"
+              >
+                <Text className="text-sm font-medium text-slate-900">
+                  {formatDate(dueDate)}
+                </Text>
+                <Ionicons name="calendar-outline" size={18} color="#159A1D" />
+              </TouchableOpacity>
+              {showDueDatePicker && (
+                <DateTimePicker
+                  value={dueDate ? new Date(`${dueDate}T00:00:00`) : new Date()}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={(_event: DateTimePickerEvent, selected?: Date) => {
+                    if (Platform.OS !== 'ios') {
+                      setShowDueDatePicker(false);
+                    }
+                    if (selected) {
+                      setDueDate(toDateInputString(selected));
+                    }
+                  }}
+                />
+              )}
             </View>
           </ScrollView>
 
