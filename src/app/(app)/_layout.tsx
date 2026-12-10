@@ -83,10 +83,17 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
+        name="sales"
+        options={{
+          title: 'Sales',
+          tabBarIcon: (props) => <TabIcon name="storefront" {...props} />,
+        }}
+      />
+      <Tabs.Screen
         name="more"
         options={{
+          href: null,
           title: 'More',
-          tabBarIcon: (props) => <TabIcon name="menu" {...props} />,
         }}
       />
     </Tabs>
