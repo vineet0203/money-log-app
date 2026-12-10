@@ -17,8 +17,10 @@ import Header from '../components/common/Header';
 import SearchBar from '../components/common/SearchBar';
 import { formatDate } from '../utils/date';
 import { openWhatsAppWithMessage } from '../utils/whatsapp';
+import { buildReceiptShareMessage } from '../utils/receiptShareText';
 import {
   PosOrder,
+  createReceiptShareLink,
   useMarkPosOrderPaid,
   usePosOrderDetails,
   usePosOrderReceiptHtml,
@@ -118,27 +120,30 @@ export default function SalesHistoryScreen() {
       orderDetails.receipt_config?.currencySymbol || posSettings?.currencySymbol || '$';
     const storeName =
       orderDetails.receipt_config?.storeName || posSettings?.storeName || 'moneylog POS';
-    const lines = [
-      `*${storeName}*`,
-      `Receipt: ${orderDetails.order_number}`,
-      `Date: ${formatDate(orderDetails.order_date || orderDetails.created_at)}`,
-      `Customer: ${orderDetails.customer_name || 'Walk-in Customer'}`,
-      '---',
-      ...(orderDetails.items || []).map(
-        (it) =>
-          `${it.item_name} x${Number(it.quantity)} - ${sym}${Number(
-            it.total_amount || 0
-          ).toFixed(2)}`
-      ),
-      '---',
-      `Total Paid: *${sym}${Number(orderDetails.grand_total || 0).toFixed(2)}*`,
-      `Payment: ${orderDetails.payments?.[0]?.payment_mode || orderDetails.payment_mode || 'Cash'}`,
-    ];
+    const link = await createReceiptShareLink(orderDetails.id);
+    const message = buildReceiptShareMessage({
+      storeName,
+      orderNumber: orderDetails.order_number,
+      date: orderDetails.created_at || orderDetails.order_date,
+      customerName: orderDetails.customer_name || 'Walk-in Customer',
+      paymentMode:
+        orderDetails.payments?.[0]?.payment_mode || orderDetails.payment_mode || 'Cash',
+      items: (orderDetails.items || []).map((it) => ({
+        name: it.item_name,
+        qty: Number(it.quantity),
+        unitPrice: Number(it.unit_price || 0),
+        total: Number(it.total_amount || 0),
+      })),
+      currencySymbol: sym,
+      subtotal: Number(orderDetails.subtotal || 0),
+      discount: Number(orderDetails.discount_total || 0),
+      tax: Number(orderDetails.tax_total || 0),
+      total: Number(orderDetails.grand_total || 0),
+      totalLabel: orderDetails.status === 'pending' ? 'Total Payable' : 'Total Paid',
+      link: link?.pdfUrl,
+    });
 
-    const opened = await openWhatsAppWithMessage(
-      orderDetails.customer_phone,
-      lines.join('\n')
-    );
+    const opened = await openWhatsAppWithMessage(orderDetails.customer_phone, message);
     if (!opened) {
       Toast.show({ type: 'error', text1: 'Could not open WhatsApp' });
     }

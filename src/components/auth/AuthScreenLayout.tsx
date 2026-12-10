@@ -127,33 +127,17 @@ export default function AuthScreenLayout({
           <View className="w-10" />
         </View>
 
-        {/* Centered Brand Stack: M Logo (Inverted White) -> Text Logo Below (Inverted White) -> Tagline */}
+        {/* Centered Brand Logo with Tagline (Inverted White on Brand Green) */}
         {topCustomContent || (
           <View className="items-center justify-center pt-2 pb-6 px-6">
-            {/* Inverted white M Logo directly on brand green */}
             <Image
-              source={require("../../../assets/images/logo.png")}
-              style={{ width: 54, height: 54, marginBottom: 10 }}
-              resizeMode="contain"
-              tintColor="#FFFFFF"
-              accessible
-              accessibilityLabel="moneylog M Logo"
-            />
-
-            {/* Inverted white Text Logo below M Logo */}
-            <Image
-              source={require("../../../assets/images/logo_text.png")}
-              style={{ width: 145, height: 29 }}
+              source={require("../../../assets/images/logo_with_tag.png")}
+              style={{ width: 270, height: 67 }}
               resizeMode="contain"
               tintColor="#FFFFFF"
               accessible
               accessibilityLabel="moneylog"
             />
-
-            {/* Tagline */}
-            <Text className="text-white/90 text-xs font-semibold mt-2.5 tracking-wide text-center">
-              Track Money • Manage Life • Build Wealth
-            </Text>
           </View>
         )}
       </SafeAreaView>

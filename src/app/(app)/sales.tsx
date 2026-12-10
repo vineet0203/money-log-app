@@ -20,8 +20,10 @@ import SearchBar from '../../components/common/SearchBar';
 import PosReceipt, { PosReceiptData } from '../../components/pos/PosReceipt';
 import { useUser } from '../../api/users';
 import { openWhatsAppWithMessage } from '../../utils/whatsapp';
+import { buildReceiptShareMessage } from '../../utils/receiptShareText';
 import {
   fetchOrderReceiptHtml,
+  createReceiptShareLink,
   PosOrder,
   PosProduct,
   PosProductVariant,
@@ -454,28 +456,33 @@ export default function SalesScreen() {
           Toast.show({ type: 'error', text1: 'Sharing is not available on this device' });
         }
       } else if (action === 'whatsapp' && phoneToSend) {
-        const lines = [
-          `*${storeName}*`,
-          `Receipt: ${targetOrder?.order_number || ''}`,
-          `Customer: ${customerName.trim() || 'Walk-in Customer'}`,
-          `Payment: ${selectedTender}`,
-          '---',
-          ...cart.map(
-            (item) =>
-              `${item.productName}${
-                item.variantTitle &&
-                item.variantTitle !== 'Default' &&
-                item.variantTitle !== 'Standard'
-                  ? ` (${item.variantTitle})`
-                  : ''
-              } x${item.qty} - ${currencySymbol}${(item.unitPrice * item.qty).toFixed(2)}`
-          ),
-          '---',
-          `Subtotal: ${currencySymbol}${subtotal.toFixed(2)}`,
-          ...(taxAmount > 0 ? [`Tax: ${currencySymbol}${taxAmount.toFixed(2)}`] : []),
-          `*Total Payable: ${currencySymbol}${grandTotal.toFixed(2)}*`,
-        ];
-        const opened = await openWhatsAppWithMessage(phoneToSend, lines.join('\n'));
+        const link = targetOrder?.id ? await createReceiptShareLink(targetOrder.id) : null;
+        const message = buildReceiptShareMessage({
+          storeName,
+          orderNumber: targetOrder?.order_number,
+          date: targetOrder?.created_at || new Date(),
+          customerName: customerName.trim() || 'Walk-in Customer',
+          paymentMode: selectedTender,
+          items: cart.map((item) => ({
+            name: `${item.productName}${
+              item.variantTitle &&
+              item.variantTitle !== 'Default' &&
+              item.variantTitle !== 'Standard'
+                ? ` (${item.variantTitle})`
+                : ''
+            }`,
+            qty: item.qty,
+            unitPrice: item.unitPrice,
+            total: item.unitPrice * item.qty,
+          })),
+          currencySymbol,
+          subtotal,
+          tax: taxAmount,
+          total: grandTotal,
+          totalLabel: 'Total Payable',
+          link: link?.pdfUrl,
+        });
+        const opened = await openWhatsAppWithMessage(phoneToSend, message);
         if (!opened) {
           Toast.show({ type: 'error', text1: 'Could not open WhatsApp' });
         }

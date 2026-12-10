@@ -75,9 +75,9 @@ export default function SplashScreen() {
     transform: [{ scale: scale.value }],
   }));
 
-  // Logo aspect ratio is 998:195 (~5.118:1)
-  const logoWidth = Math.min(width * 0.65, 260);
-  const logoHeight = logoWidth / 5.118;
+  // Logo aspect ratio is 2041:508 (~4.018:1)
+  const logoWidth = Math.min(width * 0.78, 310);
+  const logoHeight = logoWidth / 4.018;
 
   return (
     <View style={styles.container}>
@@ -124,7 +124,7 @@ export default function SplashScreen() {
           className="items-center justify-center"
         >
           <Image
-            source={require("../../assets/images/logo_text.png")}
+            source={require("../../assets/images/logo_with_tag.png")}
             style={{ width: logoWidth, height: logoHeight }}
             resizeMode="contain"
             accessible

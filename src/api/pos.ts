@@ -313,6 +313,25 @@ export async function fetchOrderReceiptHtml(orderId: number): Promise<string> {
   return data.html;
 }
 
+export interface ReceiptShareLink {
+  url: string;
+  pdfUrl: string;
+  whatsappUrl: string;
+}
+
+/** Signed public web link: opens the receipt on the web app with "Download PDF". */
+export async function createReceiptShareLink(orderId: number): Promise<ReceiptShareLink | null> {
+  try {
+    const { data } = await apiClient.post<{ success: boolean } & ReceiptShareLink>(
+      `pos/orders/${orderId}/receipt/share-link`,
+      {}
+    );
+    return data.success ? data : null;
+  } catch {
+    return null; // WhatsApp text still goes out without the link
+  }
+}
+
 export const usePosOrderReceiptHtml = (orderId: number | null) => {
   return useQuery({
     queryKey: ['pos', 'orders', 'receipt-html', orderId],
