@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { formatMonthYear } from '../../utils/date';
 
 interface MonthYearFilterProps {
   currentDate: Date;
@@ -20,7 +21,7 @@ export default function MonthYearFilter({ currentDate, onChange }: MonthYearFilt
     onChange(newDate);
   };
 
-  const monthYearString = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const monthYearString = formatMonthYear(currentDate);
 
   return (
     <View className="flex-row items-center justify-between bg-white px-5 py-3 border-b border-slate-100">

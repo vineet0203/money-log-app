@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Subscription } from '../../api/subscriptions';
+import { formatDate } from '../../utils/date';
 
 interface BillCardProps {
   subscription: Subscription;
@@ -67,7 +68,7 @@ export default function BillCard({ subscription, onPress }: BillCardProps) {
         <View className="flex-row items-center">
           <Ionicons name="calendar-outline" size={14} color="#94A3B8" />
           <Text className="text-sm font-medium text-slate-500 ml-1">
-            {new Date(next_billing_date).toLocaleDateString()}
+            {formatDate(next_billing_date)}
           </Text>
         </View>
       </View>

@@ -13,8 +13,12 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useCategories } from "../../api/categories";
-import { useAddTransaction } from "../../api/transactions";
+import Header from "../components/common/Header";
+import Toast from "react-native-toast-message";
+import { useCategories } from "../api/categories";
+import { useAddTransaction } from "../api/transactions";
+import { inputBaseStyle } from '../constants/inputStyles';
+import { prepareImageFormDataFile, validatePickedImageAsset } from "../utils/media";
 
 export default function AddScreen() {
   const params = useLocalSearchParams();
@@ -25,9 +29,6 @@ export default function AddScreen() {
     ? parseInt(params.subscription_id as string)
     : null;
 
-  const { data: categories, isLoading: isCatsLoading } = useCategories();
-  const addTransaction = useAddTransaction();
-
   // Form State
   const [type, setType] = useState<"expense" | "income">("expense");
   const [amount, setAmount] = useState("");
@@ -35,11 +36,28 @@ export default function AddScreen() {
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
 
+  const { data: categories, isLoading: isCatsLoading } = useCategories(type);
+  const addTransaction = useAddTransaction();
+
   // Image State
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [receiptAsset, setReceiptAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const receiptUri = receiptAsset?.uri ?? null;
 
   // Modal State
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
+
+  // Clear incompatible category selection when switching between expense and income
+  useEffect(() => {
+    if (
+      !isSubscriptionPay &&
+      !isCatsLoading &&
+      categoryId !== null &&
+      categories &&
+      !categories.some((c) => Number(c.id) === categoryId)
+    ) {
+      setCategoryId(null);
+    }
+  }, [type, categories, categoryId, isCatsLoading, isSubscriptionPay]);
 
   // Pre-fill if coming from Subscription
   useEffect(() => {
@@ -63,11 +81,16 @@ export default function AddScreen() {
           setTitle("");
           setDescription("");
           setCategoryId(null);
-          setReceiptUri(null);
+          setReceiptAsset(null);
         }
       };
     }, [isSubscriptionPay])
   );
+
+  // Shrink the amount font as the number grows so it never gets clipped
+  const amountLength = Math.max(amount.length, 4);
+  const amountFontSize =
+    amountLength <= 6 ? 48 : amountLength <= 8 ? 40 : amountLength <= 10 ? 32 : 28;
 
   const handleAmountChange = (text: string) => {
     if (isSubscriptionPay) return; // Non-editable
@@ -109,10 +132,16 @@ export default function AddScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setReceiptUri(result.assets[0].uri);
+      const validationError = validatePickedImageAsset(result.assets[0]);
+      if (validationError) {
+        Alert.alert("Invalid Image", validationError);
+        return;
+      }
+      setReceiptAsset(result.assets[0]);
     }
   };
 
@@ -128,7 +157,7 @@ export default function AddScreen() {
     const date = new Date().toISOString().split("T")[0];
 
     try {
-      if (receiptUri) {
+      if (receiptAsset) {
         // Use FormData
         const formData = new FormData() as any;
         formData.append("title", title);
@@ -139,16 +168,7 @@ export default function AddScreen() {
         if (description) formData.append("description", description);
         if (subId) formData.append("subscription_id", subId.toString());
 
-        // Append file
-        const filename = receiptUri.split("/").pop() || "receipt.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const typeMatch = match ? `image/${match[1]}` : `image`;
-
-        formData.append("receipt", {
-          uri: receiptUri,
-          name: filename,
-          type: typeMatch,
-        });
+        formData.append("receipt", prepareImageFormDataFile(receiptAsset, "receipt"));
 
         await addTransaction.mutateAsync(formData);
       } else {
@@ -164,15 +184,19 @@ export default function AddScreen() {
         });
       }
 
-      Alert.alert("Success", "Transaction saved successfully!");
+      Toast.show({
+        type: "success",
+        text1: "Transaction Saved",
+        text2: "Your transaction was recorded successfully.",
+      });
 
-      if (isSubscriptionPay) {
+      if (router.canGoBack()) {
         router.back();
       } else {
-        router.push("/(app)/transactions");
+        router.replace("/(app)/transactions");
       }
-    } catch (error) {
-      Alert.alert("Error", "Failed to save transaction");
+    } catch (error: any) {
+      Alert.alert("Error", error?.response?.data?.error || "Failed to save transaction");
     }
   };
 
@@ -182,6 +206,10 @@ export default function AddScreen() {
 
   return (
     <View className="flex-1 bg-slate-50">
+      <Header
+        title={isSubscriptionPay ? "Record Payment" : "Add Transaction"}
+        showBack={true}
+      />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 20, paddingBottom: 100 }}
@@ -192,10 +220,17 @@ export default function AddScreen() {
           <Text className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">
             Amount
           </Text>
-          <View className="flex-row items-center justify-center">
+          <View
+            className="flex-row items-center justify-center self-stretch px-4"
+            style={{ minHeight: amountFontSize + 16 }}
+          >
             <Text
-              className="text-5xl font-extrabold text-slate-800 mr-2"
-              style={{ includeFontPadding: false }}
+              className="font-extrabold text-slate-800 mr-2"
+              style={{
+                includeFontPadding: false,
+                fontSize: amountFontSize,
+                lineHeight: amountFontSize + 8,
+              }}
             >
               $
             </Text>
@@ -206,8 +241,15 @@ export default function AddScreen() {
               placeholderTextColor="#CBD5E1"
               keyboardType="decimal-pad"
               editable={!isSubscriptionPay}
-              className={`text-5xl font-extrabold p-0 m-0 ${isSubscriptionPay ? "text-slate-400" : "text-slate-800"}`}
-              style={{ includeFontPadding: false }}
+              className={`font-extrabold p-0 m-0 ${isSubscriptionPay ? "text-slate-400" : "text-slate-800"}`}
+              style={{
+                includeFontPadding: false,
+                fontSize: amountFontSize,
+                lineHeight: amountFontSize + 8,
+                minWidth: amountFontSize * 2,
+                flexShrink: 1,
+                paddingRight: 4,
+              }}
               maxLength={12}
             />
           </View>
@@ -229,6 +271,7 @@ export default function AddScreen() {
               placeholderTextColor="#94A3B8"
               editable={!isSubscriptionPay}
               className={`text-base font-bold p-0 m-0 ${isSubscriptionPay ? "text-slate-500" : "text-slate-800"}`}
+              style={inputBaseStyle}
             />
           </View>
 

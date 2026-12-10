@@ -1,14 +1,32 @@
 {
   "expo": {
-    "name": "Money Log",
+    "name": "moneylog",
     "slug": "moneylog",
-    "version": "1.0.0",
-    "orientation": "portrait",
+    "version": "1.0.1",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "moneylog",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.moneylog.app"
+      "bundleIdentifier": "com.computerlog.moneylog",
+      "buildNumber": "4",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
+        "NSFaceIDUsageDescription": "Allow moneylog to use Face ID for fast and secure authentication.",
+        "NSPhotoLibraryUsageDescription": "Allow moneylog to select photos for your profile picture and receipts.",
+        "NSCameraUsageDescription": "Allow moneylog to access your camera to take a profile picture or scan receipts.",
+        "NSLocationWhenInUseUsageDescription": "Allow moneylog to access your location to show where transactions occurred.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,13 +35,16 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.moneylog",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "usesCleartextTraffic": true
     },
     "web": {
       "output": "static"
     },
     "plugins": [
       "expo-router",
+      "./plugins/withUIScene",
+      "./plugins/withPodsMinDeploymentTarget",
       [
         "expo-splash-screen",
         {
@@ -33,7 +54,20 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "15.1"
+          },
+          "android": {
+            "compileSdkVersion": 36,
+            "minSdkVersion": 26,
+            "ndkVersion": "26.1.10909125"
+          }
+        }
+      ]
     ],
     "splash": {
       "image": "./assets/images/splash.png",
@@ -47,9 +81,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "d5890453-0ac4-48a0-a03d-7d3b511af67a"
+        "projectId": "90e6de61-cb81-4332-8448-effe6c0c5249"
       }
     },
-    "owner": "moneylogdevs-team"
+    "owner": "bipul-work-team"
   }
 }
