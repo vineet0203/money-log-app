@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 import Toast from "react-native-toast-message";
 import { toastConfig } from "../components/ToastConfig";
-import { LogBox } from 'react-native';
+import { LogBox, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -73,10 +73,9 @@ export default function Layout() {
     }
   }, [isAuthenticated, isInitialized, hasSeenOnboarding, splashElapsed, segments]);
 
-  // Render branded splash screen while initializing or splash duration is active
-  if (!isInitialized || !splashElapsed) {
-    return <SplashScreen />;
-  }
+  // Keep the navigator mounted at all times (expo-router requires the root layout
+  // to render a navigator on first render) and overlay the splash on top of it.
+  const showSplash = !isInitialized || !splashElapsed;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -103,6 +102,11 @@ export default function Layout() {
           <Stack.Screen name="+not-found" />
         </Stack>
         <Toast config={toastConfig} position="bottom" bottomOffset={60} />
+        {showSplash && (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 999, elevation: 999 }]}>
+            <SplashScreen />
+          </View>
+        )}
       </SafeAreaProvider>
     </QueryClientProvider>
   );

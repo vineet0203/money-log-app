@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
+  Easing,
   FadeIn,
   FadeInDown,
   useSharedValue,
@@ -58,26 +59,91 @@ function PulseDot({ delay }: { delay: number }) {
   );
 }
 
+function AnimatedChartBar({ height, delay }: { height: number; delay: number }) {
+  const scaleY = useSharedValue(0);
+
+  useEffect(() => {
+    scaleY.value = withDelay(
+      delay,
+      withSpring(1, { damping: 12, stiffness: 160 })
+    );
+  }, [delay, scaleY]);
+
+  const barStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: (height * (1 - scaleY.value)) / 2 },
+      { scaleY: scaleY.value },
+    ],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          width: 3.5,
+          height,
+          borderRadius: 2,
+          backgroundColor: "#15803D",
+          marginHorizontal: 1.5,
+        },
+        barStyle,
+      ]}
+    />
+  );
+}
+
 export default function SplashScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const scale = useSharedValue(0.85);
+
+  const iconScale = useSharedValue(0.5);
+  const iconOpacity = useSharedValue(0);
+  const iconRotate = useSharedValue(-10);
+
+  const wordmarkX = useSharedValue(18);
+  const wordmarkOpacity = useSharedValue(0);
+
+  const lineScale = useSharedValue(0);
 
   useEffect(() => {
-    scale.value = withSpring(1, {
-      damping: 14,
-      stiffness: 120,
-      mass: 0.8,
-    });
-  }, [scale]);
+    iconOpacity.value = withTiming(1, { duration: 320 });
+    iconScale.value = withSpring(1, { damping: 13, stiffness: 140, mass: 0.8 });
+    iconRotate.value = withSpring(0, { damping: 14, stiffness: 120 });
 
-  const logoAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
+    wordmarkOpacity.value = withDelay(180, withTiming(1, { duration: 380 }));
+    wordmarkX.value = withDelay(
+      180,
+      withSpring(0, { damping: 16, stiffness: 130 })
+    );
+
+    lineScale.value = withDelay(
+      520,
+      withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) })
+    );
+  }, [iconOpacity, iconScale, iconRotate, wordmarkOpacity, wordmarkX, lineScale]);
+
+  const iconAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: iconOpacity.value,
+    transform: [
+      { scale: iconScale.value },
+      { rotate: `${iconRotate.value}deg` },
+    ],
   }));
 
-  // Logo aspect ratio is 2041:508 (~4.018:1)
-  const logoWidth = Math.min(width * 0.78, 310);
-  const logoHeight = logoWidth / 4.018;
+  const wordmarkAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: wordmarkOpacity.value,
+    transform: [{ translateX: wordmarkX.value }],
+  }));
+
+  const lineAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: lineScale.value }],
+    opacity: lineScale.value,
+  }));
+
+  const contentWidth = Math.min(width * 0.84, 330);
+  const iconSize = Math.round(contentWidth * 0.165);
+  const textWidth = Math.round(contentWidth * 0.66);
+  const textHeight = Math.round(textWidth / 5.118);
 
   return (
     <View style={styles.container}>
@@ -115,37 +181,78 @@ export default function SplashScreen() {
         }}
       />
 
-      {/* Main Center Content */}
-      <View className="flex-1 items-center justify-center px-8">
-        {/* Only Logo Text (text icon) with Spring Animation */}
-        <Animated.View
-          entering={FadeIn.duration(500)}
-          style={logoAnimatedStyle}
-          className="items-center justify-center"
+      {/* Main Center Content: Broken-out Animated Brand Stack */}
+      <View className="flex-1 items-center justify-center px-6">
+        {/* Row 1: [m] Icon + moneylog™ Wordmark */}
+        <View
+          className="flex-row items-center justify-center"
+          style={{ gap: 10 }}
         >
-          <Image
-            source={require("../../assets/images/logo_with_tag.png")}
-            style={{ width: logoWidth, height: logoHeight }}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="moneylog logo"
-          />
-        </Animated.View>
+          <Animated.View style={iconAnimatedStyle}>
+            <Image
+              source={require("../../assets/images/logo.png")}
+              style={{ width: iconSize, height: iconSize }}
+              resizeMode="contain"
+              tintColor="#159A1D"
+              accessible
+              accessibilityLabel="moneylog icon"
+            />
+          </Animated.View>
 
-        {/* Subtle Hairline Divider */}
-        <Animated.View
-          entering={FadeIn.delay(280).duration(400)}
-          className="mt-6 h-[1.5px] w-12 bg-slate-200 rounded-full"
-        />
+          <Animated.View style={wordmarkAnimatedStyle}>
+            <Image
+              source={require("../../assets/images/logo_text.png")}
+              style={{ width: textWidth, height: textHeight }}
+              resizeMode="contain"
+              tintColor="#159A1D"
+              accessible
+              accessibilityLabel="moneylog"
+            />
+          </Animated.View>
+        </View>
 
-        {/* Tagline */}
+        {/* Row 2: Tagline */}
         <Animated.Text
-          entering={FadeInDown.delay(360).duration(460)}
-          className="text-center text-xs font-semibold text-slate-500 mt-4 tracking-wide"
-          style={{ maxWidth: 260 }}
+          entering={FadeInDown.delay(360).duration(420)}
+          className="text-center text-[11.5px] font-bold mt-3.5 tracking-tight"
+          style={{ color: "#15803D", maxWidth: contentWidth }}
         >
-          Track Money • Manage Life • Build Wealth
+          Track Income & Expenses, Manage Business Sales & Purchases — All in One Place
         </Animated.Text>
+
+        {/* Row 3: Animated Divider Lines + Growing 3-Bar Chart */}
+        <View
+          className="flex-row items-center justify-center mt-2.5"
+          style={{ width: contentWidth * 0.78 }}
+        >
+          <Animated.View
+            style={[
+              {
+                flex: 1,
+                height: 1.5,
+                backgroundColor: "#15803D",
+                borderRadius: 1,
+              },
+              lineAnimatedStyle,
+            ]}
+          />
+          <View className="flex-row items-end mx-2.5" style={{ height: 14 }}>
+            <AnimatedChartBar height={6} delay={520} />
+            <AnimatedChartBar height={10} delay={620} />
+            <AnimatedChartBar height={14} delay={720} />
+          </View>
+          <Animated.View
+            style={[
+              {
+                flex: 1,
+                height: 1.5,
+                backgroundColor: "#15803D",
+                borderRadius: 1,
+              },
+              lineAnimatedStyle,
+            ]}
+          />
+        </View>
       </View>
 
       {/* Footer Branding & Loading Dots */}

@@ -7,8 +7,14 @@ import {
   ActivityIndicator,
   RefreshControl,
   Modal,
+  ScrollView,
+  Platform,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import dayjs from 'dayjs';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -21,6 +27,7 @@ import { buildReceiptShareMessage } from '../utils/receiptShareText';
 import {
   PosOrder,
   createReceiptShareLink,
+  setPendingReturnIntent,
   useMarkPosOrderPaid,
   usePosOrderDetails,
   usePosOrderReceiptHtml,
@@ -37,12 +44,50 @@ const STATUS_BADGE: Record<string, { bg: string; text: string; label: string }> 
   voided: { bg: 'bg-slate-100', text: 'text-slate-500', label: 'Voided' },
 };
 
+type DatePreset = 'all' | 'today' | '7days' | 'this_month' | 'custom';
+
 export default function SalesHistoryScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [datePreset, setDatePreset] = useState<DatePreset>('all');
+  const [customStartDate, setCustomStartDate] = useState<Date>(() => dayjs().startOf('month').toDate());
+  const [customEndDate, setCustomEndDate] = useState<Date>(() => new Date());
+  const [pickerTarget, setPickerTarget] = useState<'start' | 'end' | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [markPaidTender, setMarkPaidTender] = useState<'Cash' | 'Card' | 'UPI'>('Cash');
   const [isExporting, setIsExporting] = useState<'download' | 'share' | null>(null);
   const markOrderPaid = useMarkPosOrderPaid();
+
+  const { startDateStr, endDateStr } = useMemo(() => {
+    const today = dayjs();
+    if (datePreset === 'today') {
+      const d = today.format('YYYY-MM-DD');
+      return { startDateStr: d, endDateStr: d };
+    }
+    if (datePreset === '7days') {
+      return {
+        startDateStr: today.subtract(6, 'day').format('YYYY-MM-DD'),
+        endDateStr: today.format('YYYY-MM-DD'),
+      };
+    }
+    if (datePreset === 'this_month') {
+      return {
+        startDateStr: today.startOf('month').format('YYYY-MM-DD'),
+        endDateStr: today.format('YYYY-MM-DD'),
+      };
+    }
+    if (datePreset === 'custom') {
+      const s = dayjs(customStartDate);
+      const e = dayjs(customEndDate);
+      const [from, to] = s.isAfter(e) ? [e, s] : [s, e];
+      return {
+        startDateStr: from.format('YYYY-MM-DD'),
+        endDateStr: to.format('YYYY-MM-DD'),
+      };
+    }
+    return { startDateStr: undefined, endDateStr: undefined };
+  }, [datePreset, customStartDate, customEndDate]);
 
   const { data: posSettings } = usePosSettings();
   const {
@@ -55,6 +100,8 @@ export default function SalesHistoryScreen() {
     isFetchingNextPage,
   } = usePosOrdersInfinite({
     search: debouncedSearch || undefined,
+    start_date: startDateStr,
+    end_date: endDateStr,
     limit: 15,
   });
 
@@ -159,6 +206,78 @@ export default function SalesHistoryScreen() {
           debounceMs={300}
           placeholder="Search order #, customer, phone, or email..."
         />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="mt-2.5"
+        >
+          <View className="flex-row items-center gap-2 pb-0.5">
+            {(
+              [
+                { id: 'all', label: 'All Dates' },
+                { id: 'today', label: 'Today' },
+                { id: '7days', label: 'Last 7 Days' },
+                { id: 'this_month', label: 'This Month' },
+                { id: 'custom', label: 'Custom' },
+              ] as Array<{ id: DatePreset; label: string }>
+            ).map((preset) => {
+              const active = datePreset === preset.id;
+              return (
+                <TouchableOpacity
+                  key={preset.id}
+                  onPress={() => setDatePreset(preset.id)}
+                  activeOpacity={0.8}
+                  className={`px-3 py-1.5 rounded-full border flex-row items-center gap-1 ${
+                    active
+                      ? 'bg-[#159A1D] border-[#159A1D]'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  {preset.id === 'custom' && (
+                    <Ionicons
+                      name="calendar-outline"
+                      size={12}
+                      color={active ? '#FFFFFF' : '#475569'}
+                    />
+                  )}
+                  <Text
+                    className={`text-xs font-bold ${
+                      active ? 'text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    {preset.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        {datePreset === 'custom' && (
+          <View className="flex-row items-center gap-2 mt-2.5">
+            <TouchableOpacity
+              onPress={() => setPickerTarget('start')}
+              activeOpacity={0.8}
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex-row items-center justify-between"
+            >
+              <Text className="text-[11px] font-semibold text-slate-500">From</Text>
+              <Text className="text-xs font-bold text-slate-800">
+                {formatDate(customStartDate)}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setPickerTarget('end')}
+              activeOpacity={0.8}
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex-row items-center justify-between"
+            >
+              <Text className="text-[11px] font-semibold text-slate-500">To</Text>
+              <Text className="text-xs font-bold text-slate-800">
+                {formatDate(customEndDate)}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       {isLoading && orders.length === 0 ? (
@@ -267,7 +386,10 @@ export default function SalesHistoryScreen() {
         onRequestClose={() => setSelectedOrderId(null)}
       >
         <View className="flex-1 justify-end bg-slate-900/50">
-          <View className="bg-slate-50 rounded-t-3xl px-4 pt-4 pb-6 h-[90%]">
+          <View
+            className="bg-slate-50 rounded-t-3xl px-4 pt-4 h-[90%]"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+          >
             <View className="flex-row items-center justify-between mb-3 px-1">
               <Text className="text-lg font-extrabold text-slate-900">
                 Receipt {orderDetails?.order_number || ''}
@@ -359,6 +481,40 @@ export default function SalesHistoryScreen() {
               </View>
             )}
 
+            {orderDetails &&
+              orderDetails.status !== 'pending' &&
+              orderDetails.status !== 'refunded' &&
+              orderDetails.status !== 'voided' && (
+                <View className="flex-row items-center gap-2 mt-3">
+                  <TouchableOpacity
+                    onPress={() => {
+                      const id = orderDetails.id;
+                      setSelectedOrderId(null);
+                      setPendingReturnIntent({ orderId: id, mode: 'return' });
+                      router.push('/returns' as any);
+                    }}
+                    activeOpacity={0.85}
+                    className="flex-1 bg-rose-50 border border-rose-200 rounded-xl py-2.5 flex-row items-center justify-center gap-1.5"
+                  >
+                    <Ionicons name="return-up-back-outline" size={15} color="#E11D48" />
+                    <Text className="text-xs font-bold text-rose-600">Return</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      const id = orderDetails.id;
+                      setSelectedOrderId(null);
+                      setPendingReturnIntent({ orderId: id, mode: 'exchange' });
+                      router.push('/returns' as any);
+                    }}
+                    activeOpacity={0.85}
+                    className="flex-1 bg-blue-50 border border-blue-200 rounded-xl py-2.5 flex-row items-center justify-center gap-1.5"
+                  >
+                    <Ionicons name="swap-horizontal-outline" size={15} color="#2563EB" />
+                    <Text className="text-xs font-bold text-blue-600">Exchange</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
             {/* Download / Share PDF / WhatsApp Actions */}
             <View className="flex-row items-center gap-2 pt-3 border-t border-slate-200 mt-3">
               <TouchableOpacity
@@ -407,6 +563,45 @@ export default function SalesHistoryScreen() {
           </View>
         </View>
       </Modal>
+
+      {pickerTarget && (
+        <View
+          className={
+            Platform.OS === 'ios'
+              ? 'absolute bottom-0 left-0 right-0 bg-white p-5 rounded-t-3xl shadow-xl z-50 border-t border-slate-200'
+              : ''
+          }
+        >
+          {Platform.OS === 'ios' && (
+            <View className="flex-row justify-between items-center mb-3">
+              <Text className="text-base font-bold text-slate-900">
+                Select {pickerTarget === 'start' ? 'From' : 'To'} Date
+              </Text>
+              <TouchableOpacity onPress={() => setPickerTarget(null)}>
+                <Text className="text-sm font-bold text-[#159A1D]">Done</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          <DateTimePicker
+            value={pickerTarget === 'start' ? customStartDate : customEndDate}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            maximumDate={new Date()}
+            onChange={(_event, selectedDate) => {
+              if (Platform.OS !== 'ios') {
+                setPickerTarget(null);
+              }
+              if (selectedDate) {
+                if (pickerTarget === 'start') {
+                  setCustomStartDate(selectedDate);
+                } else {
+                  setCustomEndDate(selectedDate);
+                }
+              }
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }

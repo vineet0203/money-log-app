@@ -124,6 +124,11 @@ export default function MoreDrawer({ visible, onClose }: MoreDrawerProps) {
           icon: 'time-outline',
           onPress: () => navigateAndClose('/sales-history'),
         },
+        {
+          title: 'Returns & Exchanges',
+          icon: 'return-up-back-outline',
+          onPress: () => navigateAndClose('/returns'),
+        },
       ],
     },
     {

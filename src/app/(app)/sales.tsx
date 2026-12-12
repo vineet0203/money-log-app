@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import Toast from 'react-native-toast-message';
@@ -196,6 +197,7 @@ const TENDERS: Array<{
 ];
 
 export default function SalesScreen() {
+  const insets = useSafeAreaInsets();
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | number>('all');
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -691,7 +693,10 @@ export default function SalesScreen() {
         onRequestClose={() => setIsTicketOpen(false)}
       >
         <View className="flex-1 justify-end bg-slate-900/50">
-          <View className="bg-slate-50 rounded-t-3xl px-4 pt-4 pb-6 max-h-[92%]">
+          <View
+            className="bg-slate-50 rounded-t-3xl px-4 pt-4 max-h-[90%]"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+          >
             <View className="flex-row items-center justify-between mb-3 px-1">
               <Text className="text-base font-extrabold text-slate-900">
                 Current Sale Receipt
@@ -704,7 +709,10 @@ export default function SalesScreen() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 8 }}
+            >
               {/* Live Thermal Receipt */}
               <PosReceipt
                 data={currentReceiptData}
