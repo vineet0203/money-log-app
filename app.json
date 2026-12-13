@@ -2,7 +2,7 @@
   "expo": {
     "name": "moneylog",
     "slug": "moneylog",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "moneylog",
@@ -24,7 +24,6 @@
         "NSFaceIDUsageDescription": "Allow moneylog to use Face ID for fast and secure authentication.",
         "NSPhotoLibraryUsageDescription": "Allow moneylog to select photos for your profile picture and receipts.",
         "NSCameraUsageDescription": "Allow moneylog to access your camera to take a profile picture or scan receipts.",
-        "NSLocationWhenInUseUsageDescription": "Allow moneylog to access your location to show where transactions occurred.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
