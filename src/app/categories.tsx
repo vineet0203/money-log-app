@@ -339,21 +339,28 @@ export default function CategoriesScreen() {
 
             {/* Budget Input (For Expense categories) */}
             {formType === 'expense' && (
-              <>
+              <View className="mb-6">
                 <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Monthly Budget (Optional)</Text>
-                <View className="flex-row items-center bg-slate-50 rounded-2xl border border-slate-100 px-4 py-4 mb-6">
+                <View className="flex-row items-center bg-slate-50 rounded-2xl border border-slate-100 px-4 py-4">
                   <Text className="text-base font-extrabold text-slate-800 mr-1">$</Text>
                   <TextInput 
                     value={formBudget}
-                    onChangeText={setFormBudget}
-                    placeholder="0.00"
+                    onChangeText={(val) => {
+                      if (val === '' || /^\d{0,8}(\.\d{0,2})?$/.test(val)) {
+                        setFormBudget(val);
+                      }
+                    }}
+                    placeholder="0.00 (Min: 0, Max: 99,999,999.99)"
                     placeholderTextColor="#94A3B8"
                     keyboardType="decimal-pad"
                     className="text-base font-bold text-slate-800 flex-1"
                     style={inputBaseStyle}
                   />
                 </View>
-              </>
+                <Text className="text-[11px] text-slate-400 mt-1.5 ml-1">
+                  Leave blank to skip budget tracking. Max: $99,999,999.99
+                </Text>
+              </View>
             )}
 
             {/* Color Picker */}

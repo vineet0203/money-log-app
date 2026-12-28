@@ -461,12 +461,12 @@ export default function PosReceipt({
         </View>
       ) : null}
 
-      {/* UPI Payments & QR Code Box */}
+      {/* Digital Payments & QR Code Box */}
       {showUpiQr && (
         <View className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 mb-3">
           <View className="flex-row items-center justify-between mb-1.5">
             <View className="flex-row items-center gap-1">
-              <Text className="italic font-bold text-slate-900 text-xs">UPI</Text>
+              <Text className="italic font-bold text-slate-900 text-xs">PAY</Text>
               <Text className="text-[10px] font-semibold text-slate-700 ml-1">
                 Scan & Pay
               </Text>
@@ -493,7 +493,7 @@ export default function PosReceipt({
 
             <View className="flex-1 space-y-1">
               <Text className="text-[9.5px] font-semibold text-slate-800" numberOfLines={1}>
-                {settings.upiPayeeName || settings.storeName || 'Store UPI'}
+                {settings.upiPayeeName || settings.storeName || 'Store Payment'}
               </Text>
               <View className="bg-white border border-slate-200 py-0.5 px-1.5 rounded">
                 <Text className="font-mono font-medium text-slate-700 text-[9.5px] text-center">
@@ -501,7 +501,7 @@ export default function PosReceipt({
                 </Text>
               </View>
               <Text className="text-[8px] text-slate-500 text-center">
-                GPay • PhonePe • Paytm • BHIM
+                Apple Pay • Google Pay • Zelle • Interac
               </Text>
             </View>
           </View>
