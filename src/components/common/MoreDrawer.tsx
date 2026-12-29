@@ -99,6 +99,11 @@ export default function MoreDrawer({ visible, onClose }: MoreDrawerProps) {
       title: 'Finance & Bills',
       items: [
         {
+          title: 'AI Receipt Manager',
+          icon: 'scan-outline',
+          onPress: () => navigateAndClose('/receipts'),
+        },
+        {
           title: 'Categories & Budgets',
           icon: 'layers-outline',
           onPress: () => navigateAndClose('/categories'),

@@ -36,6 +36,11 @@ export default function More() {
         {/* Settings List */}
         <View className="bg-white border-y border-slate-100 mb-6">
           <SettingsItem 
+            iconName="scan-outline" 
+            title="AI Receipt Manager" 
+            onPress={() => router.push('/receipts' as any)}
+          />
+          <SettingsItem 
             iconName="pie-chart-outline" 
             title="Reports & Analytics" 
             onPress={() => router.push('/reports')}

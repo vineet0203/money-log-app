@@ -105,6 +105,31 @@ export default function Home() {
           />
         )}
 
+        {/* AI RECEIPT MANAGER QUICK CARD */}
+        <TouchableOpacity
+          onPress={() => router.push('/receipts' as any)}
+          activeOpacity={0.85}
+          className="mb-6 bg-emerald-50 border border-emerald-200/80 rounded-2xl px-4 py-3.5 flex-row items-center justify-between"
+        >
+          <View className="flex-row items-center gap-3 flex-1 mr-2">
+            <View className="w-10 h-10 rounded-xl bg-[#159A1D] items-center justify-center">
+              <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-extrabold text-slate-900">
+                AI Receipt Manager
+              </Text>
+              <Text className="text-xs text-slate-600 mt-0.5" numberOfLines={1}>
+                Scan receipts, auto-categorize &amp; browse date folders
+              </Text>
+            </View>
+          </View>
+          <View className="bg-white border border-emerald-200 px-3 py-1.5 rounded-xl flex-row items-center gap-1">
+            <Ionicons name="camera-outline" size={14} color="#159A1D" />
+            <Text className="text-xs font-bold text-[#159A1D]">Scan</Text>
+          </View>
+        </TouchableOpacity>
+
         {/* 3. ACTIVE SUBSCRIPTIONS */}
         <View className="flex-row justify-between items-end mb-3">
           <View className="flex-row items-center">

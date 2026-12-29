@@ -299,7 +299,7 @@ export default function AddScreen() {
                 }
               />
               <Text
-                className={`text-base font-bold ml-2 ${type === "expense" ? (isSubscriptionPay ? "text-slate-500" : "text-slate-800") : "text-slate-400"}`}
+                className={`text-base font-bold ml-2 ${type === "expense" ? (isSubscriptionPay ? "text-rose-400" : "text-rose-600") : "text-slate-400"}`}
               >
                 Expense
               </Text>
@@ -324,7 +324,7 @@ export default function AddScreen() {
                 }
               />
               <Text
-                className={`text-base font-bold ml-2 ${type === "income" ? (isSubscriptionPay ? "text-slate-500" : "text-slate-800") : "text-slate-400"}`}
+                className={`text-base font-bold ml-2 ${type === "income" ? (isSubscriptionPay ? "text-emerald-500" : "text-[#159A1D]") : "text-slate-400"}`}
               >
                 Income
               </Text>
