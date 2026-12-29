@@ -61,6 +61,16 @@ export default function ReceiptsScreen() {
   } = useReceiptDraftStore();
   const [inspectReceipt, setInspectReceipt] = useState<ReceiptItem | null>(null);
   const [isDuplicatesModalOpen, setIsDuplicatesModalOpen] = useState(false);
+  const [duplicateBlockedInfo, setDuplicateBlockedInfo] = useState<{
+    message: string;
+    transactions: Array<{
+      id: number;
+      title: string;
+      amount: number;
+      date: string;
+      type: 'expense' | 'income';
+    }>;
+  } | null>(null);
 
   // Recover Android camera result if OS recreated the activity while camera was open
   useEffect(() => {
@@ -192,9 +202,23 @@ export default function ReceiptsScreen() {
       setPendingAsset(null);
       setScanResult(res);
     } catch (err: any) {
+      const data = err?.response?.data;
+      if (err?.response?.status === 409 && data?.isDuplicate) {
+        setPendingAsset(null);
+        const txs = Array.isArray(data.matchedTransactions)
+          ? data.matchedTransactions
+          : data.matchedTransaction
+          ? [data.matchedTransaction]
+          : [];
+        setDuplicateBlockedInfo({
+          message: data.error || 'This is a duplicate receipt and is already stored.',
+          transactions: txs,
+        });
+        return;
+      }
       Toast.show({
         type: 'error',
-        text1: err?.response?.data?.error || 'Failed to scan receipt with AI',
+        text1: data?.error || 'Failed to scan receipt with AI',
       });
     }
   };
@@ -869,6 +893,76 @@ export default function ReceiptsScreen() {
         onClose={() => setInspectReceipt(null)}
         onNavigateTransaction={(txId) => router.push(`/transaction/${txId}`)}
       />
+
+      {/* Duplicate Upload Blocked Modal with Matching Transaction List */}
+      <Modal
+        visible={Boolean(duplicateBlockedInfo)}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setDuplicateBlockedInfo(null)}
+      >
+        <View className="flex-1 bg-black/50 justify-center px-5">
+          <View className="bg-white rounded-3xl p-5 max-h-[80%]">
+            <View className="flex-row items-start gap-3 mb-3">
+              <View className="w-10 h-10 rounded-full bg-amber-100 items-center justify-center">
+                <Ionicons name="warning" size={20} color="#B45309" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-base font-extrabold text-slate-900">
+                  Duplicate Receipt
+                </Text>
+                <Text className="text-xs text-slate-600 mt-1">
+                  {duplicateBlockedInfo?.message}
+                </Text>
+              </View>
+            </View>
+
+            {duplicateBlockedInfo && duplicateBlockedInfo.transactions.length > 0 ? (
+              <ScrollView className="max-h-64 my-2">
+                <Text className="text-[11px] font-bold text-slate-400 uppercase mb-2">
+                  Matching Transaction(s)
+                </Text>
+                {duplicateBlockedInfo.transactions.map((tx) => (
+                  <TouchableOpacity
+                    key={tx.id}
+                    onPress={() => {
+                      setDuplicateBlockedInfo(null);
+                      router.push(`/transaction/${tx.id}` as any);
+                    }}
+                    className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-2 flex-row items-center justify-between"
+                  >
+                    <View className="flex-1 mr-3">
+                      <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>
+                        {tx.title}
+                      </Text>
+                      <Text className="text-xs text-slate-500 mt-0.5 capitalize">
+                        {dayjs(tx.date).format('MMM D, YYYY')} • {tx.type}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-sm font-black text-slate-900">
+                        ${Number(tx.amount || 0).toFixed(2)}
+                      </Text>
+                      <Ionicons name="chevron-forward" size={16} color="#159A1D" />
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : (
+              <Text className="text-xs text-slate-500 py-3">
+                This receipt is already stored in your Receipt Manager.
+              </Text>
+            )}
+
+            <TouchableOpacity
+              onPress={() => setDuplicateBlockedInfo(null)}
+              className="mt-3 bg-slate-900 py-3 rounded-xl items-center"
+            >
+              <Text className="text-sm font-bold text-white">Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

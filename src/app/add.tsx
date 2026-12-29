@@ -19,6 +19,7 @@ import { useCategories } from "../api/categories";
 import { useAddTransaction } from "../api/transactions";
 import { inputBaseStyle } from '../constants/inputStyles';
 import { prepareImageFormDataFile, validatePickedImageAsset } from "../utils/media";
+import apiClient from "../api/client";
 
 export default function AddScreen() {
   const params = useLocalSearchParams();
@@ -42,6 +43,13 @@ export default function AddScreen() {
   // Image State
   const [receiptAsset, setReceiptAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const receiptUri = receiptAsset?.uri ?? null;
+  const [isCheckingHash, setIsCheckingHash] = useState(false);
+  const [duplicateReceiptMatch, setDuplicateReceiptMatch] = useState<{
+    id: number | null;
+    title: string;
+    amount: number;
+    date: string;
+  } | null>(null);
 
   // Modal State
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
@@ -136,12 +144,43 @@ export default function AddScreen() {
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      const validationError = validatePickedImageAsset(result.assets[0]);
+      const picked = result.assets[0];
+      const validationError = validatePickedImageAsset(picked);
       if (validationError) {
         Alert.alert("Invalid Image", validationError);
         return;
       }
-      setReceiptAsset(result.assets[0]);
+      setReceiptAsset(picked);
+      setDuplicateReceiptMatch(null);
+      setIsCheckingHash(true);
+      try {
+        const checkData = new FormData();
+        checkData.append("receipt", prepareImageFormDataFile(picked, "receipt") as any);
+        const { data: checkRes } = await apiClient.post(
+          "transactions/check-receipt-hash",
+          checkData,
+          { headers: { "Content-Type": "multipart/form-data" } }
+        );
+        if (checkRes?.isDuplicate) {
+          setDuplicateReceiptMatch(
+            checkRes.matchedTransaction || {
+              id: null,
+              title: "Existing receipt",
+              amount: 0,
+              date: "",
+            }
+          );
+          Toast.show({
+            type: "error",
+            text1: "Duplicate receipt detected",
+            text2: "Save is disabled until you remove or change the receipt.",
+          });
+        }
+      } catch {
+        // Backend createTransaction also enforces duplicate check on save
+      } finally {
+        setIsCheckingHash(false);
+      }
     }
   };
 
@@ -418,16 +457,61 @@ export default function AddScreen() {
               </>
             )}
           </TouchableOpacity>
+
+          {duplicateReceiptMatch && (
+            <View className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
+              <View className="flex-row items-start gap-2">
+                <Ionicons name="warning" size={18} color="#E11D48" />
+                <View className="flex-1">
+                  <Text className="text-xs font-extrabold text-rose-900">
+                    Duplicate Receipt Detected
+                  </Text>
+                  <Text className="text-xs text-rose-800 mt-0.5">
+                    This receipt is already stored
+                    {duplicateReceiptMatch.title
+                      ? ` ("${duplicateReceiptMatch.title}")`
+                      : ""}
+                    . Remove or change it to save.
+                  </Text>
+                  <View className="flex-row items-center gap-3 mt-2">
+                    {duplicateReceiptMatch.id ? (
+                      <TouchableOpacity
+                        onPress={() => router.push(`/transaction/${duplicateReceiptMatch.id}` as any)}
+                      >
+                        <Text className="text-xs font-bold text-rose-700 underline">
+                          View Existing Transaction
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    <TouchableOpacity
+                      onPress={() => {
+                        setReceiptAsset(null);
+                        setDuplicateReceiptMatch(null);
+                      }}
+                    >
+                      <Text className="text-xs font-bold text-slate-700 underline">
+                        Remove Receipt
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
 
         {/* Save Button */}
         <TouchableOpacity
           onPress={handleSave}
-          disabled={addTransaction.isPending}
+          disabled={addTransaction.isPending || isCheckingHash || Boolean(duplicateReceiptMatch)}
           activeOpacity={0.8}
-          className="bg-primary rounded-full py-4 items-center shadow-sm shadow-primary/30"
+          className={`rounded-full py-4 items-center shadow-sm ${
+            addTransaction.isPending || isCheckingHash || duplicateReceiptMatch
+              ? "bg-slate-300"
+              : "bg-primary shadow-primary/30"
+          }`}
         >
-          {addTransaction.isPending ? (
+          {addTransaction.isPending || isCheckingHash ? (
             <ActivityIndicator color="#FFF" />
           ) : (
             <Text className="text-white font-extrabold text-lg tracking-wide">
