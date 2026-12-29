@@ -7,7 +7,7 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import SearchBar from '../../components/common/SearchBar';
@@ -20,7 +20,7 @@ import {
 import { useCategories } from '../../api/categories';
 import { Transaction as UITransaction } from '../../types';
 
-type PeriodPreset = 'this_month' | 'last_30_days' | 'last_month' | 'all';
+type PeriodPreset = 'this_month' | 'last_30_days' | 'last_month' | 'all' | 'custom';
 
 const PERIOD_PRESETS: { id: PeriodPreset; label: string }[] = [
   { id: 'this_month', label: 'This Month' },
@@ -41,8 +41,21 @@ interface TransactionSection {
 
 export default function Transactions() {
   const router = useRouter();
+  const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
   const [activeTab, setActiveTab] = useState<TabType>('All');
-  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('this_month');
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>(() =>
+    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? 'custom' : 'this_month'
+  );
+  const [customDate, setCustomDate] = useState<string>(() =>
+    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : ''
+  );
+
+  useEffect(() => {
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      setCustomDate(dateParam);
+      setPeriodPreset('custom');
+    }
+  }, [dateParam]);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterReceipt, setFilterReceipt] = useState(false);
@@ -58,6 +71,13 @@ export default function Transactions() {
 
   // Derive fromDate and toDate bounds based on selected period
   const { fromDate, toDate, dateLabel } = useMemo(() => {
+    if (periodPreset === 'custom' && customDate) {
+      return {
+        fromDate: customDate,
+        toDate: customDate,
+        dateLabel: dayjs(customDate).format('MMM D, YYYY'),
+      };
+    }
     const today = dayjs();
     if (periodPreset === 'this_month') {
       const start = today.startOf('month');

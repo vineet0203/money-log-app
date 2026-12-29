@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
@@ -37,9 +38,11 @@ import {
   ReceiptInspectModal,
   ReceiptReviewModal,
 } from '../components/receipts/ReceiptModals';
+import { useReceiptDraftStore } from '../store/receiptDraftStore';
 
 export default function ReceiptsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [openFolderDate, setOpenFolderDate] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,9 +51,38 @@ export default function ReceiptsScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [tempPickerDate, setTempPickerDate] = useState<Date>(new Date());
 
-  const [pendingAsset, setPendingAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
-  const [scanResult, setScanResult] = useState<ScanReceiptResponse | null>(null);
+  const {
+    pendingAsset,
+    setPendingAsset,
+    setLocalPreviewUri,
+    scanResult,
+    setScanResult,
+    clearReview,
+  } = useReceiptDraftStore();
   const [inspectReceipt, setInspectReceipt] = useState<ReceiptItem | null>(null);
+  const [isDuplicatesModalOpen, setIsDuplicatesModalOpen] = useState(false);
+
+  // Recover Android camera result if OS recreated the activity while camera was open
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let active = true;
+    ImagePicker.getPendingResultAsync()
+      .then((pending) => {
+        if (!active || !pending || !('assets' in pending) || pending.canceled) return;
+        const asset = pending.assets?.[0];
+        if (!asset) return;
+        const err = validatePickedImageAsset(asset);
+        if (err) {
+          Toast.show({ type: 'error', text1: err });
+          return;
+        }
+        setPendingAsset(asset);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [setPendingAsset]);
 
   const {
     data: overview,
@@ -153,8 +185,10 @@ export default function ReceiptsScreen() {
 
   const handleStartScan = async () => {
     if (!pendingAsset) return;
+    const pickedUri = pendingAsset.uri;
     try {
       const res = await scanMutation.mutateAsync(pendingAsset);
+      setLocalPreviewUri(pickedUri);
       setPendingAsset(null);
       setScanResult(res);
     } catch (err: any) {
@@ -166,60 +200,90 @@ export default function ReceiptsScreen() {
   };
 
   const confirmDeleteFolder = (folderDate: string) => {
+    const runDelete = async (deleteTransaction: boolean) => {
+      try {
+        await deleteFolder.mutateAsync({ date: folderDate, deleteTransaction });
+        if (openFolderDate === folderDate) setOpenFolderDate(null);
+        Toast.show({
+          type: 'success',
+          text1: deleteTransaction
+            ? 'Folder & associated transactions deleted'
+            : 'Receipt folder deleted (transactions kept)',
+        });
+      } catch (err: any) {
+        Toast.show({
+          type: 'error',
+          text1: err?.response?.data?.error || 'Failed to delete folder',
+        });
+      }
+    };
+
     Alert.alert(
       'Delete Receipt Folder?',
       `This will permanently delete all receipt images in ${dayjs(folderDate).format(
         'MMM D, YYYY'
-      )}. Your financial transactions will remain intact.`,
+      )}.\n\nYour financial transactions will NOT be deleted unless you choose to delete them as well.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete Folder',
+          text: 'Delete Folder Only',
+          onPress: () => runDelete(false),
+        },
+        {
+          text: 'Delete Folder & Transactions',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteFolder.mutateAsync(folderDate);
-              if (openFolderDate === folderDate) setOpenFolderDate(null);
-              Toast.show({ type: 'success', text1: 'Receipt folder deleted' });
-            } catch (err: any) {
-              Toast.show({
-                type: 'error',
-                text1: err?.response?.data?.error || 'Failed to delete folder',
-              });
-            }
-          },
+          onPress: () => runDelete(true),
         },
       ]
     );
   };
 
   const confirmDeleteReceipt = (item: ReceiptItem) => {
+    const runDelete = async (deleteTransaction: boolean) => {
+      try {
+        await deleteReceipt.mutateAsync({ id: item.id, deleteTransaction });
+        if (inspectReceipt?.id === item.id) setInspectReceipt(null);
+        Toast.show({
+          type: 'success',
+          text1: deleteTransaction
+            ? 'Receipt & transaction deleted'
+            : 'Receipt deleted (transaction kept)',
+        });
+      } catch (err: any) {
+        Toast.show({
+          type: 'error',
+          text1: err?.response?.data?.error || 'Failed to delete receipt',
+        });
+      }
+    };
+
+    const buttons: { text: string; style?: 'cancel' | 'destructive' | 'default'; onPress?: () => void }[] = [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete Receipt Only',
+        onPress: () => runDelete(false),
+      },
+    ];
+    if (item.transactionId) {
+      buttons.push({
+        text: 'Delete Receipt & Transaction',
+        style: 'destructive',
+        onPress: () => runDelete(true),
+      });
+    }
+
     Alert.alert(
       'Delete Receipt?',
-      `Remove "${item.fileName}" from your receipt collection?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteReceipt.mutateAsync(item.id);
-              if (inspectReceipt?.id === item.id) setInspectReceipt(null);
-              Toast.show({ type: 'success', text1: 'Receipt deleted' });
-            } catch (err: any) {
-              Toast.show({
-                type: 'error',
-                text1: err?.response?.data?.error || 'Failed to delete receipt',
-              });
-            }
-          },
-        },
-      ]
+      item.transactionId
+        ? `Remove "${item.fileName}" from your receipt collection?\n\nYour associated transaction will NOT be deleted unless you choose to delete it.`
+        : `Remove "${item.fileName}" from your receipt collection?`,
+      buttons
     );
   };
 
   const recent = overview?.recent ?? [];
+  const duplicates = overview?.duplicates ?? [];
+  const duplicateCount = overview?.stats?.duplicateCount ?? duplicates.length;
 
   const renderTopSection = () => (
     <View className="px-4 pt-3 pb-2">
@@ -272,12 +336,26 @@ export default function ReceiptsScreen() {
             {overview?.stats?.totalCount ?? 0}
           </Text>
         </View>
-        <View className="flex-1 bg-white rounded-2xl p-3 border border-slate-100">
-          <Text className="text-[10px] font-bold text-slate-400 uppercase">Folders</Text>
-          <Text className="text-base font-black text-slate-900 mt-1">
-            {overview?.stats?.folderCount ?? 0}
+        <TouchableOpacity
+          onPress={() => {
+            if (duplicateCount > 0) setIsDuplicatesModalOpen(true);
+          }}
+          activeOpacity={duplicateCount > 0 ? 0.75 : 1}
+          className={`flex-1 rounded-2xl p-3 border ${
+            duplicateCount > 0
+              ? 'bg-amber-50/70 border-amber-200'
+              : 'bg-white border-slate-100'
+          }`}
+        >
+          <Text className="text-[10px] font-bold text-slate-400 uppercase">Duplicates</Text>
+          <Text
+            className={`text-base font-black mt-1 ${
+              duplicateCount > 0 ? 'text-amber-700' : 'text-slate-900'
+            }`}
+          >
+            {duplicateCount}
           </Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Latest 5 Processed Receipts (only on root view) */}
@@ -326,9 +404,18 @@ export default function ReceiptsScreen() {
                         )}
                       </View>
                       <View className="flex-1">
-                        <Text className="text-xs font-bold text-slate-900" numberOfLines={1}>
-                          {item.merchantName}
-                        </Text>
+                        <View className="flex-row items-center gap-1.5">
+                          <Text className="text-xs font-bold text-slate-900 flex-shrink" numberOfLines={1}>
+                            {item.merchantName}
+                          </Text>
+                          {item.status === 'duplicate_flagged' && (
+                            <View className="bg-amber-100 px-1.5 py-0.5 rounded-md">
+                              <Text className="text-[9px] font-extrabold text-amber-800">
+                                Duplicate
+                              </Text>
+                            </View>
+                          )}
+                        </View>
                         <Text className="text-[11px] text-slate-500" numberOfLines={1}>
                           {item.categoryName} • {dayjs(item.folderDate).format('MMM D, YYYY')}
                         </Text>
@@ -578,11 +665,11 @@ export default function ReceiptsScreen() {
           }
           ListFooterComponent={
             isFetchingMoreFolders ? (
-              <View className="py-4 items-center">
+              <View className="py-4 items-center" style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}>
                 <ActivityIndicator color="#159A1D" />
               </View>
             ) : (
-              <View className="h-8" />
+              <View style={{ height: Math.max(insets.bottom, 16) + 16 }} />
             )
           }
           ListEmptyComponent={
@@ -619,11 +706,11 @@ export default function ReceiptsScreen() {
           }
           ListFooterComponent={
             isFetchingMoreFiles ? (
-              <View className="py-4 items-center">
+              <View className="py-4 items-center" style={{ paddingBottom: Math.max(insets.bottom, 16) + 12 }}>
                 <ActivityIndicator color="#159A1D" />
               </View>
             ) : (
-              <View className="h-8" />
+              <View style={{ height: Math.max(insets.bottom, 16) + 16 }} />
             )
           }
           ListEmptyComponent={
@@ -707,9 +794,75 @@ export default function ReceiptsScreen() {
 
       <ReceiptReviewModal
         scanResult={scanResult}
-        onClose={() => setScanResult(null)}
+        onClose={clearReview}
         onNavigateTransaction={(txId) => router.push(`/transaction/${txId}`)}
+        onSavedNavigate={(savedDate) =>
+          router.push(`/(app)/transactions?date=${encodeURIComponent(savedDate)}` as any)
+        }
       />
+
+      {/* Duplicate-Flagged Receipts Modal */}
+      <Modal
+        visible={isDuplicatesModalOpen}
+        animationType="slide"
+        onRequestClose={() => setIsDuplicatesModalOpen(false)}
+      >
+        <View className="flex-1 bg-slate-50">
+          <View
+            className="bg-white border-b border-slate-200 px-4 pb-3 flex-row items-center justify-between"
+            style={{ paddingTop: Math.max(insets.top, 12) + 4 }}
+          >
+            <TouchableOpacity
+              onPress={() => setIsDuplicatesModalOpen(false)}
+              className="p-2 -ml-1 rounded-full"
+            >
+              <Ionicons name="arrow-back" size={22} color="#0F172A" />
+            </TouchableOpacity>
+            <Text className="text-base font-extrabold text-slate-900">
+              Duplicate-Flagged Receipts ({duplicates.length})
+            </Text>
+            <View className="w-8" />
+          </View>
+
+          <FlatList
+            data={duplicates}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={{
+              padding: 16,
+              paddingBottom: Math.max(insets.bottom, 16) + 16,
+            }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => {
+                  setIsDuplicatesModalOpen(false);
+                  setInspectReceipt(item);
+                }}
+                className="bg-white border border-amber-200 rounded-2xl p-3.5 mb-2.5 flex-row items-center justify-between"
+              >
+                <View className="flex-1 mr-3">
+                  <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>
+                    {item.merchantName}
+                  </Text>
+                  <Text className="text-xs text-slate-500 mt-0.5">
+                    {dayjs(item.folderDate).format('MMM D, YYYY')} • {item.categoryName}
+                  </Text>
+                </View>
+                <View className="items-end">
+                  <Text className="text-sm font-black text-slate-900">
+                    ${item.amount.toFixed(2)}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => confirmDeleteReceipt(item)}
+                    className="mt-1 px-2 py-0.5 rounded bg-rose-50"
+                  >
+                    <Text className="text-[10px] font-bold text-rose-600">Delete</Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableOpacity>
+            )}
+          />
+        </View>
+      </Modal>
 
       <ReceiptInspectModal
         receipt={inspectReceipt}

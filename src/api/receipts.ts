@@ -108,6 +108,19 @@ export const useReceiptsOverview = () => {
   });
 };
 
+export const usePaymentMethods = () => {
+  return useQuery<string[]>({
+    queryKey: ['paymentMethods'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ success?: boolean; data?: string[] }>(
+        'transactions/payment-methods'
+      );
+      return Array.isArray(data?.data) ? data.data : [];
+    },
+    staleTime: 1000 * 60 * 30,
+  });
+};
+
 export const useReceiptFoldersInfinite = (
   limit: number = 24,
   search: string = '',
@@ -214,8 +227,15 @@ export const useConfirmReceipt = () => {
 export const useDeleteReceipt = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: number) => {
-      const { data } = await apiClient.delete(`receipts/${id}`);
+    mutationFn: async (
+      payload: number | { id: number; deleteTransaction?: boolean }
+    ) => {
+      const id = typeof payload === 'number' ? payload : payload.id;
+      const deleteTransaction =
+        typeof payload === 'object' && payload.deleteTransaction ? 'true' : 'false';
+      const { data } = await apiClient.delete(
+        `receipts/${id}?deleteTransaction=${deleteTransaction}`
+      );
       return data;
     },
     onSuccess: () => {
@@ -230,8 +250,15 @@ export const useDeleteReceipt = () => {
 export const useDeleteReceiptFolder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (date: string) => {
-      const { data } = await apiClient.delete(`receipts/folders/${date}`);
+    mutationFn: async (
+      payload: string | { date: string; deleteTransaction?: boolean }
+    ) => {
+      const date = typeof payload === 'string' ? payload : payload.date;
+      const deleteTransaction =
+        typeof payload === 'object' && payload.deleteTransaction ? 'true' : 'false';
+      const { data } = await apiClient.delete(
+        `receipts/folders/${date}?deleteTransaction=${deleteTransaction}`
+      );
       return data;
     },
     onSuccess: () => {

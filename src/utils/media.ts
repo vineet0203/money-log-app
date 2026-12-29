@@ -41,6 +41,14 @@ export function resolveMediaUrl(rawUrl?: string | null): string | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    const backendBase = getBackendUrl().replace(/\/api\/?$/, '');
+    if (backendBase.startsWith('https://') && trimmed.startsWith('http://')) {
+      const backendHost = backendBase.replace(/^https?:\/\//, '').split('/')[0];
+      const urlHost = trimmed.replace(/^https?:\/\//, '').split('/')[0];
+      if (backendHost && urlHost === backendHost) {
+        return `https://${trimmed.slice('http://'.length)}`;
+      }
+    }
     return trimmed;
   }
   const base = getBackendUrl().replace(/\/api\/?$/, '');
