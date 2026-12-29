@@ -6,9 +6,12 @@ import {
   SectionList,
   RefreshControl,
   ScrollView,
+  Modal,
+  Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
 import SearchBar from '../../components/common/SearchBar';
 import TransactionCard from '../../components/cards/TransactionCard';
@@ -20,13 +23,12 @@ import {
 import { useCategories } from '../../api/categories';
 import { Transaction as UITransaction } from '../../types';
 
-type PeriodPreset = 'this_month' | 'last_30_days' | 'last_month' | 'all' | 'custom';
+type PeriodPreset = 'this_month' | 'last_30_days' | 'last_month' | 'custom';
 
 const PERIOD_PRESETS: { id: PeriodPreset; label: string }[] = [
   { id: 'this_month', label: 'This Month' },
   { id: 'last_30_days', label: 'Last 30 Days' },
   { id: 'last_month', label: 'Last Month' },
-  { id: 'all', label: 'All Time' },
 ];
 
 const TABS = ['All', 'Income', 'Expense'] as const;
@@ -48,6 +50,10 @@ export default function Transactions() {
   );
   const [customDate, setCustomDate] = useState<string>(() =>
     dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : ''
+  );
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempPickerDate, setTempPickerDate] = useState<Date>(() =>
+    dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? new Date(dateParam) : new Date()
   );
 
   useEffect(() => {
@@ -111,7 +117,7 @@ export default function Transactions() {
       toDate: undefined,
       dateLabel: 'All Recorded Data',
     };
-  }, [periodPreset]);
+  }, [periodPreset, customDate]);
 
   // Backend type filter
   const typeFilter = activeTab === 'All' ? 'all' : activeTab.toLowerCase();
@@ -313,6 +319,34 @@ export default function Transactions() {
               </TouchableOpacity>
             );
           })}
+
+          <TouchableOpacity
+            onPress={() => {
+              setTempPickerDate(customDate ? new Date(customDate) : new Date());
+              setShowDatePicker(true);
+            }}
+            activeOpacity={0.7}
+            className={`px-3 py-1.5 rounded-full mr-2 border flex-row items-center gap-1 ${
+              periodPreset === 'custom' && customDate
+                ? 'bg-[#159A1D] border-[#159A1D]'
+                : 'bg-slate-50 border-slate-200/80'
+            }`}
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={12}
+              color={periodPreset === 'custom' && customDate ? '#FFFFFF' : '#475569'}
+            />
+            <Text
+              className={`text-[11px] font-bold ${
+                periodPreset === 'custom' && customDate ? 'text-white' : 'text-slate-600'
+              }`}
+            >
+              {periodPreset === 'custom' && customDate
+                ? dayjs(customDate).format('MMM D, YYYY')
+                : 'Pick Date'}
+            </Text>
+          </TouchableOpacity>
         </ScrollView>
       </View>
 
@@ -682,6 +716,59 @@ export default function Transactions() {
       >
         <Ionicons name="add" size={32} color="#FFFFFF" />
       </TouchableOpacity>
+
+      {/* Date Picker for Particular Date Filter */}
+      {showDatePicker && Platform.OS === 'android' && (
+        <DateTimePicker
+          value={tempPickerDate}
+          mode="date"
+          display="default"
+          onChange={(event, selectedDate) => {
+            setShowDatePicker(false);
+            if (event.type === 'set' && selectedDate) {
+              setCustomDate(dayjs(selectedDate).format('YYYY-MM-DD'));
+              setPeriodPreset('custom');
+            }
+          }}
+        />
+      )}
+
+      {showDatePicker && Platform.OS === 'ios' && (
+        <Modal
+          visible={showDatePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowDatePicker(false)}
+        >
+          <View className="flex-1 bg-black/40 justify-end">
+            <View className="bg-white rounded-t-3xl p-4 pb-8">
+              <View className="flex-row items-center justify-between pb-3 border-b border-slate-100">
+                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                  <Text className="text-sm font-semibold text-slate-500">Cancel</Text>
+                </TouchableOpacity>
+                <Text className="text-sm font-bold text-slate-900">Select Date</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setCustomDate(dayjs(tempPickerDate).format('YYYY-MM-DD'));
+                    setPeriodPreset('custom');
+                    setShowDatePicker(false);
+                  }}
+                >
+                  <Text className="text-sm font-bold text-[#159A1D]">Done</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                value={tempPickerDate}
+                mode="date"
+                display="spinner"
+                onChange={(_event, selectedDate) => {
+                  if (selectedDate) setTempPickerDate(selectedDate);
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }

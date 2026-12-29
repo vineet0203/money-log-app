@@ -14,6 +14,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import FullMediaPreviewModal from '../../components/common/FullMediaPreviewModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import dayjs from 'dayjs';
@@ -538,23 +539,52 @@ export default function TransactionDetailsScreen() {
               activeOpacity={0.85}
               className="relative"
             >
-              <Image
-                source={{ uri: receiptUrl }}
-                className="w-full h-56 bg-slate-100"
-                resizeMode="cover"
-              />
-              <View className="absolute bottom-3 right-3 bg-slate-900/80 px-3 py-1.5 rounded-full flex-row items-center">
-                <Ionicons name="expand-outline" size={14} color="#FFF" />
-                <Text className="text-white text-xs font-bold ml-1.5">View Full</Text>
+              <View className="p-5 flex-row items-center justify-between bg-white">
+                <View className="flex-row items-center gap-3 flex-1">
+                  {receiptUrl.split('?')[0].toLowerCase().endsWith('.pdf') ? (
+                    <View className="w-12 h-12 rounded-xl bg-rose-50 items-center justify-center">
+                      <Ionicons name="document-text-outline" size={26} color="#E11D48" />
+                    </View>
+                  ) : (
+                    <Image
+                      source={{ uri: receiptUrl }}
+                      className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200"
+                      resizeMode="cover"
+                    />
+                  )}
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-slate-900">
+                      {receiptUrl.split('?')[0].toLowerCase().endsWith('.pdf')
+                        ? 'PDF Receipt'
+                        : 'Receipt Image'}
+                    </Text>
+                    <Text className="text-xs font-semibold text-[#159A1D] mt-0.5">
+                      Tap to preview or download
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="expand-outline" size={18} color="#159A1D" />
               </View>
             </TouchableOpacity>
           ) : (
-            <View className="py-8 items-center justify-center">
-              <View className="w-12 h-12 rounded-full bg-slate-50 items-center justify-center mb-2 border border-slate-100">
-                <Ionicons name="receipt-outline" size={22} color="#94A3B8" />
+            <TouchableOpacity
+              onPress={openEditModal}
+              activeOpacity={0.85}
+              className="p-5 flex-row items-center justify-between bg-white"
+            >
+              <View className="flex-row items-center gap-3 flex-1">
+                <View className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 items-center justify-center">
+                  <Ionicons name="receipt-outline" size={24} color="#94A3B8" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-sm font-bold text-slate-700">No Receipt Attached</Text>
+                  <Text className="text-xs font-medium text-slate-400 mt-0.5">
+                    Tap to attach a receipt in Edit
+                  </Text>
+                </View>
               </View>
-              <Text className="text-xs font-semibold text-slate-400">No receipt uploaded</Text>
-            </View>
+              <Ionicons name="add-circle-outline" size={20} color="#94A3B8" />
+            </TouchableOpacity>
           )}
         </View>
 
@@ -579,38 +609,14 @@ export default function TransactionDetailsScreen() {
         </View>
       </ScrollView>
 
-      {/* Fullscreen Receipt Lightbox Modal */}
-      <Modal
+      {/* Fullscreen Receipt Preview Modal */}
+      <FullMediaPreviewModal
         visible={isReceiptModalVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setReceiptModalVisible(false)}
-      >
-        <View className="flex-1 bg-black/95 justify-between">
-          <View
-            className="flex-row justify-between items-center px-5 pb-3"
-            style={{ paddingTop: insets.top + 10 }}
-          >
-            <Text className="text-white font-bold text-base">Receipt Preview</Text>
-            <TouchableOpacity
-              onPress={() => setReceiptModalVisible(false)}
-              className="w-10 h-10 rounded-full bg-white/20 items-center justify-center"
-            >
-              <Ionicons name="close" size={22} color="#FFF" />
-            </TouchableOpacity>
-          </View>
-
-          <View className="flex-1 justify-center items-center px-4">
-            {receiptUrl && (
-              <Image
-                source={{ uri: receiptUrl }}
-                className="w-full h-full"
-                resizeMode="contain"
-              />
-            )}
-          </View>
-        </View>
-      </Modal>
+        uri={receiptUrl}
+        title={transaction.title || 'Receipt Preview'}
+        isPdf={Boolean(receiptUrl && receiptUrl.split('?')[0].toLowerCase().endsWith('.pdf'))}
+        onClose={() => setReceiptModalVisible(false)}
+      />
 
       {/* Edit Transaction Modal */}
       <Modal

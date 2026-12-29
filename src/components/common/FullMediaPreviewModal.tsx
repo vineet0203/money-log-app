@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,24 @@ import {
   Image,
   Linking,
   Share,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import Toast from 'react-native-toast-message';
+
+export function getPdfViewerUri(rawUri: string | null | undefined): string | null {
+  if (!rawUri) return null;
+  if (Platform.OS === 'ios') return rawUri;
+  if (rawUri.startsWith('http://') || rawUri.startsWith('https://')) {
+    return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(rawUri)}`;
+  }
+  return null;
+}
 
 interface FullMediaPreviewModalProps {
   visible: boolean;
@@ -24,7 +36,7 @@ interface FullMediaPreviewModalProps {
 }
 
 /**
- * Full-screen image/PDF preview modal with download and share actions.
+ * Full-screen image/PDF preview modal with inline PDF rendering, download, and share actions.
  */
 export default function FullMediaPreviewModal({
   visible,
@@ -35,7 +47,9 @@ export default function FullMediaPreviewModal({
   onClose,
 }: FullMediaPreviewModalProps) {
   const insets = useSafeAreaInsets();
+  const [pdfFailed, setPdfFailed] = useState(false);
   const effectiveDownloadUri = downloadUri || uri;
+  const pdfViewerUri = isPdf ? getPdfViewerUri(effectiveDownloadUri || uri) : null;
 
   if (!visible || !uri) return null;
 
@@ -101,18 +115,48 @@ export default function FullMediaPreviewModal({
         {/* Full Content */}
         <View className="flex-1 items-center justify-center p-3">
           {isPdf ? (
-            <View className="bg-white/10 border border-white/15 rounded-2xl p-6 items-center max-w-xs w-full">
-              <Ionicons name="document-text-outline" size={48} color="#FB7185" />
-              <Text className="text-base font-bold text-white mt-3 text-center" numberOfLines={2}>
-                {title}
-              </Text>
-              <TouchableOpacity
-                onPress={() => WebBrowser.openBrowserAsync(effectiveDownloadUri || uri)}
-                className="mt-4 w-full bg-[#159A1D] py-3 rounded-xl items-center"
-              >
-                <Text className="text-sm font-bold text-white">Open PDF</Text>
-              </TouchableOpacity>
-            </View>
+            pdfViewerUri && !pdfFailed ? (
+              <View style={{ flex: 1, width: '100%', borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', position: 'relative' }}>
+                <WebView
+                  source={{ uri: pdfViewerUri }}
+                  style={{ flex: 1, width: '100%', backgroundColor: '#FFFFFF' }}
+                  startInLoadingState
+                  cacheEnabled={false}
+                  cacheMode="LOAD_NO_CACHE"
+                  domStorageEnabled
+                  javaScriptEnabled
+                  onError={() => setPdfFailed(true)}
+                  renderLoading={() => (
+                    <View className="absolute inset-0 items-center justify-center bg-white px-6">
+                      <ActivityIndicator size="large" color="#159A1D" />
+                      <Text className="text-xs font-semibold text-slate-600 mt-3">
+                        Loading PDF preview...
+                      </Text>
+                    </View>
+                  )}
+                />
+                <TouchableOpacity
+                  onPress={() => WebBrowser.openBrowserAsync(effectiveDownloadUri || uri)}
+                  className="absolute top-3 right-3 bg-slate-900/80 px-3 py-1.5 rounded-full flex-row items-center gap-1"
+                >
+                  <Ionicons name="open-outline" size={13} color="#FFFFFF" />
+                  <Text className="text-[11px] font-bold text-white">Open in Browser</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View className="bg-white/10 border border-white/15 rounded-2xl p-6 items-center max-w-xs w-full">
+                <Ionicons name="document-text-outline" size={48} color="#FB7185" />
+                <Text className="text-base font-bold text-white mt-3 text-center" numberOfLines={2}>
+                  {title}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => WebBrowser.openBrowserAsync(effectiveDownloadUri || uri)}
+                  className="mt-4 w-full bg-[#159A1D] py-3 rounded-xl items-center"
+                >
+                  <Text className="text-sm font-bold text-white">Open PDF</Text>
+                </TouchableOpacity>
+              </View>
+            )
           ) : (
             <Image
               source={{ uri }}

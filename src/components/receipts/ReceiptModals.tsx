@@ -414,7 +414,9 @@ export function ReceiptReviewModal({
               className="bg-white border border-slate-200 rounded-2xl p-4 flex-row items-center justify-between mb-4"
             >
               <View className="flex-row items-center gap-3 flex-1">
-                <Ionicons name="document-text-outline" size={28} color="#E11D48" />
+                <View className="w-11 h-11 rounded-xl bg-rose-50 items-center justify-center">
+                  <Ionicons name="document-text-outline" size={24} color="#E11D48" />
+                </View>
                 <View className="flex-1">
                   <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>
                     {scanResult.receipt.fileName || 'PDF Receipt'}
@@ -424,7 +426,7 @@ export function ReceiptReviewModal({
                   </Text>
                 </View>
               </View>
-              <Ionicons name="download-outline" size={20} color="#159A1D" />
+              <Ionicons name="expand-outline" size={18} color="#159A1D" />
             </TouchableOpacity>
           )}
 
@@ -863,13 +865,23 @@ export function ReceiptInspectModal({
             receipt.isPdf ? (
               <TouchableOpacity
                 onPress={() => setIsFullPreviewOpen(true)}
-                className="bg-white border border-slate-200 rounded-2xl p-6 items-center justify-center mb-4"
+                activeOpacity={0.85}
+                className="bg-white border border-slate-200 rounded-2xl p-5 flex-row items-center justify-between mb-4"
               >
-                <Ionicons name="document-text-outline" size={40} color="#E11D48" />
-                <Text className="text-sm font-bold text-slate-900 mt-2">PDF Receipt</Text>
-                <Text className="text-xs font-semibold text-[#159A1D] mt-1">
-                  Tap to open or download PDF
-                </Text>
+                <View className="flex-row items-center gap-3 flex-1">
+                  <View className="w-12 h-12 rounded-xl bg-rose-50 items-center justify-center">
+                    <Ionicons name="document-text-outline" size={26} color="#E11D48" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-slate-900" numberOfLines={1}>
+                      {receipt.fileName || 'PDF Receipt'}
+                    </Text>
+                    <Text className="text-xs font-semibold text-[#159A1D] mt-0.5">
+                      Tap to preview or download PDF
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="expand-outline" size={18} color="#159A1D" />
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
