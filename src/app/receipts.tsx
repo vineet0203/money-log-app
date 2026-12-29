@@ -39,6 +39,7 @@ import {
   ReceiptReviewModal,
 } from '../components/receipts/ReceiptModals';
 import { useReceiptDraftStore } from '../store/receiptDraftStore';
+import { recordAiReceiptUsageDay } from '../utils/aiFeatureBadge';
 
 export default function ReceiptsScreen() {
   const router = useRouter();
@@ -126,6 +127,7 @@ export default function ReceiptsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      recordAiReceiptUsageDay();
       refetchOverview();
       if (openFolderDate) {
         refetchFiles();

@@ -1,9 +1,11 @@
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState, useCallback } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../../store/authStore';
+import { shouldShowAiNewBadge } from '../../utils/aiFeatureBadge';
 import { useDashboardOverview } from '../../api/dashboard';
 import { useSubscriptions } from '../../api/subscriptions';
 import WelcomeCard from '../../components/homescreen/WelcomeCard';
@@ -16,6 +18,7 @@ import TransactionCard from '../../components/cards/TransactionCard';
 export default function Home() {
   const { user } = useAuthStore();
   const router = useRouter();
+  const [showAiNewBadge, setShowAiNewBadge] = useState(false);
 
   // 1. Fetch Unified Dashboard Overview (Stats, Savings Rate, Budgets, Recent Transactions)
   const {
@@ -43,6 +46,7 @@ export default function Home() {
       refetchDashboard();
       refetchSubs();
       refetchBills();
+      shouldShowAiNewBadge().then(setShowAiNewBadge);
     }, [refetchDashboard, refetchSubs, refetchBills])
   );
 
@@ -105,30 +109,66 @@ export default function Home() {
           />
         )}
 
-        {/* AI RECEIPT MANAGER QUICK CARD */}
-        <TouchableOpacity
-          onPress={() => router.push('/receipts' as any)}
-          activeOpacity={0.85}
-          className="mb-6 bg-emerald-50 border border-emerald-200/80 rounded-2xl px-4 py-3.5 flex-row items-center justify-between"
-        >
-          <View className="flex-row items-center gap-3 flex-1 mr-2">
-            <View className="w-10 h-10 rounded-xl bg-[#159A1D] items-center justify-center">
-              <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-extrabold text-slate-900">
-                AI Receipt Manager
-              </Text>
-              <Text className="text-xs text-slate-600 mt-0.5" numberOfLines={1}>
-                Scan receipts, auto-categorize &amp; browse date folders
+        {/* AI RECEIPT MANAGER HERO CARD */}
+        <View className="mb-6 relative">
+          {showAiNewBadge && (
+            <View
+              pointerEvents="none"
+              style={{ position: 'absolute', top: -10, right: 16, zIndex: 10 }}
+              className="bg-amber-500 border-2 border-white px-2.5 py-0.5 rounded-full shadow-sm"
+            >
+              <Text className="text-[10px] font-black text-white uppercase tracking-wider">
+                New
               </Text>
             </View>
-          </View>
-          <View className="bg-white border border-emerald-200 px-3 py-1.5 rounded-xl flex-row items-center gap-1">
-            <Ionicons name="camera-outline" size={14} color="#159A1D" />
-            <Text className="text-xs font-bold text-[#159A1D]">Scan</Text>
-          </View>
-        </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            onPress={() => router.push('/receipts' as any)}
+            activeOpacity={0.88}
+            className="rounded-3xl border border-emerald-200 overflow-hidden shadow-xs"
+          >
+            <LinearGradient
+              colors={['#ECFDF5', '#F0FDF4', '#FFFFFF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ padding: 18 }}
+            >
+              <View className="flex-row items-start gap-3.5">
+                <LinearGradient
+                  colors={['#159A1D', '#059669']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{
+                    width: 54,
+                    height: 54,
+                    borderRadius: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="sparkles" size={26} color="#FFFFFF" />
+                </LinearGradient>
+
+                <View className="flex-1">
+                  <Text className="text-lg font-black text-slate-900">
+                    AI Receipt Manager
+                  </Text>
+                  <Text className="text-[13px] text-slate-600 mt-1 leading-5">
+                    Snap or upload receipts — AI extracts details, auto-categorizes &amp; guards against duplicates.
+                  </Text>
+                </View>
+              </View>
+
+              <View className="mt-4 bg-[#159A1D] py-3 px-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs">
+                <Ionicons name="scan-outline" size={17} color="#FFFFFF" />
+                <Text className="text-sm font-extrabold text-white">
+                  Scan Receipt with AI
+                </Text>
+                <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
 
         {/* 3. ACTIVE SUBSCRIPTIONS */}
         <View className="flex-row justify-between items-end mb-3">
