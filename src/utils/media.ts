@@ -1,8 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { getBackendUrl } from '../store/authStore';
 
-export const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_UPLOAD_SIZE_LABEL = '5MB';
+export const MAX_UPLOAD_SIZE_BYTES = 35 * 1024 * 1024; // 35 MB
+export const MAX_UPLOAD_SIZE_LABEL = '35MB';
 
 const MIME_BY_EXTENSION: Record<string, { mime: string; ext: string }> = {
   jpg: { mime: 'image/jpeg', ext: 'jpg' },
