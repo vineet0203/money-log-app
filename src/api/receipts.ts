@@ -15,6 +15,7 @@ export interface ReceiptItem {
   transactionId: number | null;
   folderDate: string;
   receiptDate: string;
+  receiptTime?: string | null;
   fileUrl: string | null;
   fileName: string;
   isPdf: boolean;
@@ -75,6 +76,7 @@ export interface ScanReceiptResponse {
     merchantName: string;
     amount: number;
     receiptDate: string;
+    receiptTime?: string | null;
     type: 'expense' | 'income';
     matchedCategoryId: number | null;
     suggestedNewCategory: {
@@ -198,6 +200,7 @@ export const useConfirmReceipt = () => {
       merchantName: string;
       amount: number;
       receiptDate: string;
+      receiptTime?: string | null;
       type: 'expense' | 'income';
       categoryId?: number | null;
       createCategory?: boolean;

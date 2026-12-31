@@ -7,6 +7,7 @@ export interface ReceiptReviewDraft {
   merchantName: string;
   amount: string;
   receiptDate: string;
+  receiptTime?: string;
   type: 'expense' | 'income';
   categoryId: number | null;
   createSuggestedCat: boolean;

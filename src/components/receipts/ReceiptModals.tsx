@@ -17,6 +17,7 @@ import * as WebBrowser from 'expo-web-browser';
 import type * as ImagePicker from 'expo-image-picker';
 import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
+import DateTimeField from '../common/DateTimeField';
 import { useCategories } from '../../api/categories';
 import {
   ReceiptItem,
@@ -173,6 +174,7 @@ export function ReceiptReviewModal({
   const [merchantName, setMerchantName] = useState('');
   const [amount, setAmount] = useState('');
   const [receiptDate, setReceiptDate] = useState('');
+  const [receiptTime, setReceiptTime] = useState('');
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [createSuggestedCat, setCreateSuggestedCat] = useState(false);
@@ -211,6 +213,7 @@ export function ReceiptReviewModal({
       setMerchantName(reviewDraft.merchantName);
       setAmount(reviewDraft.amount);
       setReceiptDate(reviewDraft.receiptDate);
+      setReceiptTime(reviewDraft.receiptTime || dayjs().format('HH:mm:00'));
       setType(reviewDraft.type);
       setCategoryId(reviewDraft.categoryId);
       setCreateSuggestedCat(reviewDraft.createSuggestedCat);
@@ -227,6 +230,7 @@ export function ReceiptReviewModal({
     setMerchantName(scanResult.extracted.merchantName || '');
     setAmount(scanResult.extracted.amount ? String(scanResult.extracted.amount) : '');
     setReceiptDate(scanResult.extracted.receiptDate || dayjs().format('YYYY-MM-DD'));
+    setReceiptTime(scanResult.extracted.receiptTime || dayjs().format('HH:mm:00'));
     setType(scanResult.extracted.type || 'expense');
     setCategoryId(scanResult.extracted.matchedCategoryId || null);
 
@@ -254,6 +258,7 @@ export function ReceiptReviewModal({
       merchantName,
       amount,
       receiptDate,
+      receiptTime,
       type,
       categoryId,
       createSuggestedCat,
@@ -269,6 +274,7 @@ export function ReceiptReviewModal({
     merchantName,
     amount,
     receiptDate,
+    receiptTime,
     type,
     categoryId,
     createSuggestedCat,
@@ -328,6 +334,7 @@ export function ReceiptReviewModal({
         merchantName: merchantName.trim() || 'Scanned Receipt',
         amount: parsedAmount,
         receiptDate: receiptDate.trim() || dayjs().format('YYYY-MM-DD'),
+        receiptTime: receiptTime || dayjs().format('HH:mm:00'),
         type,
         categoryId: !createSuggestedCat ? categoryId : null,
         createCategory: createSuggestedCat && Boolean(suggestedCatName.trim()),
@@ -470,30 +477,30 @@ export function ReceiptReviewModal({
               className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-900 mb-3"
             />
 
-            <View className="flex-row gap-3 mb-3">
-              <View className="flex-1">
-                <Text className="text-xs font-bold text-slate-500 uppercase mb-1.5">
-                  Amount ($)
-                </Text>
-                <TextInput
-                  value={amount}
-                  onChangeText={setAmount}
-                  keyboardType="decimal-pad"
-                  placeholder="0.00"
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-bold text-slate-900"
-                />
-              </View>
-              <View className="flex-1">
-                <Text className="text-xs font-bold text-slate-500 uppercase mb-1.5">
-                  Date (YYYY-MM-DD)
-                </Text>
-                <TextInput
-                  value={receiptDate}
-                  onChangeText={setReceiptDate}
-                  placeholder="YYYY-MM-DD"
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm text-slate-900"
-                />
-              </View>
+            <View className="mb-3">
+              <Text className="text-xs font-bold text-slate-500 uppercase mb-1.5">
+                Amount ($)
+              </Text>
+              <TextInput
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-bold text-slate-900"
+              />
+            </View>
+
+            <View className="mb-3">
+              <DateTimeField
+                label="Date & Time"
+                date={receiptDate || dayjs().format('YYYY-MM-DD')}
+                time={receiptTime || dayjs().format('HH:mm:00')}
+                compact
+                onChange={({ date: nextDate, time: nextTime }) => {
+                  setReceiptDate(nextDate);
+                  setReceiptTime(nextTime);
+                }}
+              />
             </View>
 
             <Text className="text-xs font-bold text-slate-500 uppercase mb-1.5">

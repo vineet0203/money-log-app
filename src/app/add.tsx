@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import Header from "../components/common/Header";
+import DateTimeField from "../components/common/DateTimeField";
 import Toast from "react-native-toast-message";
 import { useCategories } from "../api/categories";
 import { useAddTransaction } from "../api/transactions";
@@ -34,6 +35,11 @@ export default function AddScreen() {
   const [type, setType] = useState<"expense" | "income">("expense");
   const [amount, setAmount] = useState("");
   const [title, setTitle] = useState("");
+  const nowForInit = new Date();
+  const initDate = `${nowForInit.getFullYear()}-${String(nowForInit.getMonth() + 1).padStart(2, "0")}-${String(nowForInit.getDate()).padStart(2, "0")}`;
+  const initTime = `${String(nowForInit.getHours()).padStart(2, "0")}:${String(nowForInit.getMinutes()).padStart(2, "0")}:00`;
+  const [date, setDate] = useState(initDate);
+  const [receiptTime, setReceiptTime] = useState(initTime);
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
 
@@ -90,6 +96,9 @@ export default function AddScreen() {
           setDescription("");
           setCategoryId(null);
           setReceiptAsset(null);
+          const nowReset = new Date();
+          setDate(`${nowReset.getFullYear()}-${String(nowReset.getMonth() + 1).padStart(2, "0")}-${String(nowReset.getDate()).padStart(2, "0")}`);
+          setReceiptTime(`${String(nowReset.getHours()).padStart(2, "0")}:${String(nowReset.getMinutes()).padStart(2, "0")}:00`);
         }
       };
     }, [isSubscriptionPay])
@@ -193,7 +202,8 @@ export default function AddScreen() {
       return;
     }
 
-    const date = new Date().toISOString().split("T")[0];
+    const finalDate = date || new Date().toISOString().split("T")[0];
+    const finalTime = receiptTime || "00:00:00";
 
     try {
       if (receiptAsset) {
@@ -202,7 +212,8 @@ export default function AddScreen() {
         formData.append("title", title);
         formData.append("amount", amount);
         formData.append("type", type);
-        formData.append("date", date);
+        formData.append("date", finalDate);
+        formData.append("receipt_time", finalTime);
         formData.append("category_id", categoryId.toString());
         if (description) formData.append("description", description);
         if (subId) formData.append("subscription_id", subId.toString());
@@ -216,7 +227,8 @@ export default function AddScreen() {
           title,
           amount: parseFloat(amount),
           type,
-          date,
+          date: finalDate,
+          receipt_time: finalTime,
           category_id: categoryId,
           description,
           subscription_id: subId,
@@ -406,6 +418,20 @@ export default function AddScreen() {
               <Ionicons name="chevron-down" size={20} color="#94A3B8" />
             )}
           </TouchableOpacity>
+
+          {/* Date & Time */}
+          <View className="mb-5">
+            <DateTimeField
+              label={isSubscriptionPay ? "Date & Time (Locked)" : "Date & Time"}
+              date={date}
+              time={receiptTime}
+              disabled={isSubscriptionPay}
+              onChange={({ date: nextDate, time: nextTime }) => {
+                setDate(nextDate);
+                setReceiptTime(nextTime);
+              }}
+            />
+          </View>
 
           {/* Description */}
           <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">
