@@ -288,8 +288,8 @@ export function ReceiptReviewModal({
   ]);
 
   const filteredCategories = useMemo(
-    () => allCategories.filter((c) => (c.type || 'expense') === type),
-    [allCategories, type]
+    () => allCategories,
+    [allCategories]
   );
   const selectedCategory = useMemo(
     () => filteredCategories.find((c) => Number(c.id) === categoryId) || null,

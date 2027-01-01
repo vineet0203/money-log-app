@@ -76,7 +76,7 @@ export default function SubscriptionForm({ initialValues = {} }: SubscriptionFor
     initialValues.startDate || dayjs().format('YYYY-MM-DD')
   );
 
-  const { data: categories, isLoading: isLoadingCats } = useCategories(type);
+  const { data: categories, isLoading: isLoadingCats } = useCategories();
   const addSub = useAddSubscription();
   const updateSub = useUpdateSubscription();
 

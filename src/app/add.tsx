@@ -43,7 +43,7 @@ export default function AddScreen() {
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
 
-  const { data: categories, isLoading: isCatsLoading } = useCategories(type);
+  const { data: categories, isLoading: isCatsLoading } = useCategories();
   const addTransaction = useAddTransaction();
 
   // Image State
@@ -60,18 +60,7 @@ export default function AddScreen() {
   // Modal State
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
 
-  // Clear incompatible category selection when switching between expense and income
-  useEffect(() => {
-    if (
-      !isSubscriptionPay &&
-      !isCatsLoading &&
-      categoryId !== null &&
-      categories &&
-      !categories.some((c) => Number(c.id) === categoryId)
-    ) {
-      setCategoryId(null);
-    }
-  }, [type, categories, categoryId, isCatsLoading, isSubscriptionPay]);
+  // Clear incompatible category selection? No longer needed — categories are shared across expense & income
 
   // Pre-fill if coming from Subscription
   useEffect(() => {

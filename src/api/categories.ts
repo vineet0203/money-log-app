@@ -6,7 +6,7 @@ export type CategoryType = 'expense' | 'income';
 export interface Category {
   id: string | number;
   name: string;
-  type: CategoryType;
+  type?: CategoryType;
   iconName: string;
   color: string;
   budgetLimit?: number;
@@ -25,17 +25,14 @@ interface UpdateCategoryData extends AddCategoryData {
   id: string | number;
 }
 
-export const useCategories = (type?: CategoryType) => {
+export const useCategories = (_type?: CategoryType) => {
   return useQuery({
-    queryKey: ['categories', type || 'all'],
+    queryKey: ['categories'],
     queryFn: async (): Promise<Category[]> => {
-      const response = await apiClient.get('categories', {
-        params: type ? { type } : undefined,
-      });
+      const response = await apiClient.get('categories');
       return response.data.map((cat: any) => ({
         id: cat.id.toString(),
         name: cat.name,
-        type: cat.type === 'income' ? 'income' : 'expense',
         iconName: cat.icon_name || 'folder',
         color: cat.color || '#94A3B8',
         budgetLimit: cat.budget_limit ? parseFloat(cat.budget_limit) : undefined,

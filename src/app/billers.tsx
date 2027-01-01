@@ -31,7 +31,7 @@ export default function BillersVendorsScreen() {
   const [editingBiller, setEditingBiller] = useState<BillerData | null>(null);
   const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
 
-  const { data: categories = [] } = useCategories('expense');
+  const { data: categories = [] } = useCategories();
   const {
     data: billersPages,
     isLoading,

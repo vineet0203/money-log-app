@@ -47,7 +47,7 @@ export default function RenewalRemindersScreen() {
   } = useSubscriptionStats();
 
   // 3. Fetch expense categories for chips
-  const { data: categories = [], refetch: refetchCats } = useCategories('expense');
+  const { data: categories = [], refetch: refetchCats } = useCategories();
 
   useFocusEffect(
     useCallback(() => {

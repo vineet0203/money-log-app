@@ -54,22 +54,9 @@ export default function TransactionDetailsScreen() {
   const [isConfirmModalVisible, setConfirmModalVisible] = useState(false);
 
   const { data: transaction, isLoading, isError, refetch } = useTransaction(id as string);
-  const { data: categories, isLoading: isCatsLoading } = useCategories(editType);
+  const { data: categories, isLoading: isCatsLoading } = useCategories();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
-
-  // Clear incompatible category when switching transaction type in edit modal
-  React.useEffect(() => {
-    if (
-      isEditModalVisible &&
-      !isCatsLoading &&
-      editCategoryId !== null &&
-      categories &&
-      !categories.some((c) => Number(c.id) === editCategoryId)
-    ) {
-      setEditCategoryId(null);
-    }
-  }, [editType, categories, editCategoryId, isCatsLoading, isEditModalVisible]);
 
   const openEditModal = () => {
     if (!transaction) return;
