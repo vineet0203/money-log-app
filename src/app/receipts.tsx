@@ -218,6 +218,14 @@ export default function ReceiptsScreen() {
         });
         return;
       }
+      if (err?.response?.status === 422 && data?.isInvalidReceipt) {
+        setPendingAsset(null);
+        Alert.alert(
+          'Not a Receipt',
+          data.error || 'This file does not appear to be a receipt or payment document.'
+        );
+        return;
+      }
       Toast.show({
         type: 'error',
         text1: data?.error || 'Failed to scan receipt with AI',

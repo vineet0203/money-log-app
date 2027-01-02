@@ -536,7 +536,7 @@ export function ReceiptReviewModal({
           <View className="bg-white border border-slate-200/80 rounded-2xl p-4 mb-4">
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-xs font-bold text-slate-500 uppercase">
-                Category ({type})
+                Category
               </Text>
               {createSuggestedCat ? (
                 <TouchableOpacity onPress={() => setCreateSuggestedCat(false)}>
@@ -559,7 +559,7 @@ export function ReceiptReviewModal({
             {createSuggestedCat ? (
               <View className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3">
                 <Text className="text-xs font-bold text-[#159A1D] mb-1.5">
-                  New {type} category will be created &amp; linked
+                  New category will be created &amp; linked
                 </Text>
                 <TextInput
                   value={suggestedCatName}
@@ -591,7 +591,7 @@ export function ReceiptReviewModal({
                   ) : (
                     <Text className="text-sm text-slate-400">
                       {filteredCategories.length === 0
-                        ? `No ${type} categories — tap + New Category`
+                        ? 'No categories — tap + New Category'
                         : 'Select category...'}
                     </Text>
                   )}
@@ -674,7 +674,7 @@ export function ReceiptReviewModal({
       <BottomSheetModal
         visible={isCategoryPickerOpen}
         onClose={() => setIsCategoryPickerOpen(false)}
-        title={`Select ${type} Category`}
+        title="Select Category"
         searchValue={categorySearch}
         onSearchChange={setCategorySearch}
         searchPlaceholder="Search categories..."
